@@ -10,7 +10,7 @@ from typing import Any
 
 from fastmcp import FastMCP
 from ..core import Paths, read_yaml
-from ..retrieval import rank_results
+from ..retrieval import KNOWLEDGE_KINDS, WORKFLOW_KINDS, json_dates, rank_results, registry_rows
 from ..services import run_legacy
 
 ENGINE_ROOT = Path(os.environ.get("MYCEVO_ENGINE_ROOT") or os.environ.get("RESEVO_ENGINE_ROOT") or os.environ.get("RESEARCHLOOP_ENGINE_ROOT") or Path(__file__).absolute().parents[2]).resolve()
@@ -19,8 +19,8 @@ STATE_DIR = ROOT / "state"
 REUSABLE_KNOWLEDGE_ROOT = ROOT / "knowledge"
 REUSABLE_PROMPTS_ROOT = ROOT / "prompts"
 REGISTRY_FILES = {name: ROOT / "registry" / f"{name}.yaml" for name in (
-    "knowledge", "prompts", "research_assets", "decisions",
-    "workflow_improvement_backlog", "feedback",
+    "knowledge", "prompts", "prompt", "research_assets", "decisions",
+    "workflow_improvement_backlog", "registry", "feedback",
 )}
 
 
@@ -52,16 +52,21 @@ def append_ledger(event_type: str, payload: dict[str, Any] | None = None) -> dic
     return {**event, "ledger_path": str(path)}
 
 
-def _local_search(query: str, limit: int) -> dict[str, Any]:
+def _local_search(query: str, limit: int | None, kinds: set[str] | None = None) -> dict[str, Any]:
     terms = query.casefold().split()
     results: list[dict[str, Any]] = []
-    for kind, path in REGISTRY_FILES.items():
-        data = read_yaml(path, {})
-        for item in data.get(kind, []) if isinstance(data, dict) else []:
+    for path in REGISTRY_FILES.values():
+        for row in registry_rows(path):
+            if kinds is not None and row["kind"] not in kinds:
+                continue
+            item = json_dates(row)
             text = json.dumps(item, ensure_ascii=False).casefold()
             if not terms or any(term in text for term in terms):
-                results.append({"kind": kind, "path": item.get("path", str(path)), "title": item.get("title", item.get("id", kind))})
-    return {"ok": True, "query": query, "result_count": len(results[:limit]), "results": results[:limit]}
+                hit = {key: item[key] for key in ("kind", "id", "path") if key in item}
+                hit["title"] = item.get("title", item.get("id", item["kind"]))
+                results.append(hit)
+    results = results[:limit]
+    return {"ok": True, "query": query, "result_count": len(results), "results": results}
 
 
 mcp = FastMCP("MycEvo")
@@ -102,8 +107,8 @@ def _search_kb_impl(query: str, limit: int = 10) -> dict[str, Any]:
     return _local_search(query, max(1, min(int(limit), 50)))
 
 
-def _ranked_search_impl(query: str, limit: int = 10) -> dict[str, Any]:
-    raw = _search_kb_impl(query, limit)
+def _ranked_search_impl(query: str, limit: int, kinds: set[str]) -> dict[str, Any]:
+    raw = _local_search(query, None, kinds)
     ranked = rank_results(raw.get("results", []), ROOT / "registry", limit)
     return {**raw, **ranked}
 
@@ -141,14 +146,13 @@ def _list_proposals_impl(status: str | None = None) -> dict[str, Any]:
 
 def _list_candidates_impl() -> dict[str, Any]:
     candidates: list[dict[str, Any]] = []
-    for name in ("knowledge", "prompts", "research_assets", "decisions", "workflow_improvement_backlog"):
+    for name in ("knowledge", "prompts", "prompt", "research_assets", "decisions", "workflow_improvement_backlog"):
         path = REGISTRY_FILES.get(name)
         if not path:
             continue
-        data = read_yaml(path)
-        for item in data.get(name, []) if isinstance(data, dict) else []:
+        for item in registry_rows(path):
             if str(item.get("status", "")).lower() in {"candidate", "pending validation"}:
-                candidates.append({"registry": name, **item})
+                candidates.append(json_dates({"registry": name, **item}))
     return {"candidate_count": len(candidates), "candidates": candidates}
 
 
@@ -180,52 +184,20 @@ def _record_feedback_impl(target_id: str, feedback_type: str, note: str = "") ->
 
 @mcp.tool()
 def search_kb(query: str, limit: int = 10) -> dict[str, Any]:
-    """Search the local SQLite FTS5 research knowledge index."""
+    """Discover matching local records, including candidates, without authorizing reuse."""
     return _search_kb_impl(query, limit)
 
 
 @mcp.tool()
 def search_knowledge(query: str, limit: int = 10) -> dict[str, Any]:
     """Search reusable knowledge and prompts through the local index."""
-    result = _ranked_search_impl(query, limit)
-    result["results"] = [item for item in result.get("results", []) if item.get("kind") in {"knowledge", "prompt"}]
-    result["result_count"] = len(result["results"])
-    result["reliable_result_count"] = sum(item.get("utility", {}).get("utility_score", 0) >= 0.45 for item in result["results"])
-    result["reuse"] = next(
-        (
-            {
-                "selected_path": item.get("path"),
-                "selected_title": item.get("title"),
-                "utility_score": item["utility"]["utility_score"],
-            }
-            for item in result["results"]
-            if item.get("utility", {}).get("utility_score", 0) >= 0.45
-        ),
-        None,
-    )
-    return result
+    return _ranked_search_impl(query, limit, KNOWLEDGE_KINDS)
 
 
 @mcp.tool()
-def search_workflows(query: str, limit: int = 10) -> dict[str, Any] | None:
+def search_workflows(query: str, limit: int = 10) -> dict[str, Any]:
     """Search workflow, decision, asset, and proposal records."""
-    result = _ranked_search_impl(query, limit)
-    result["results"] = [item for item in result.get("results", []) if item.get("kind") in {"research_assets", "decisions", "workflow_improvement_backlog", "registry"}]
-    result["result_count"] = len(result["results"])
-    result["reliable_result_count"] = sum(item.get("utility", {}).get("utility_score", 0) >= 0.45 for item in result["results"])
-    result["reuse"] = next(
-        (
-            {
-                "selected_path": item.get("path"),
-                "selected_title": item.get("title"),
-                "utility_score": item["utility"]["utility_score"],
-            }
-            for item in result["results"]
-            if item.get("utility", {}).get("utility_score", 0) >= 0.45
-        ),
-        None,
-    )
-    return result if result["results"] else {"ok": True, "query": query, "result_count": 0, "results": [], "reuse": None}
+    return _ranked_search_impl(query, limit, WORKFLOW_KINDS)
 
 
 @mcp.tool()

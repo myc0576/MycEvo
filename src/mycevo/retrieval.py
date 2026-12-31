@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from .result_status import PROMOTION_STATUSES
 
 
 UTILITY_FIELDS = (
@@ -20,7 +22,6 @@ UTILITY_FIELDS = (
     "last_feedback",
     "utility_score",
     "provenance",
-    "status",
 )
 
 EVIDENCE_SCORES = {"A": 1.0, "B": 0.8, "C": 0.55, "D": 0.3, "unknown": 0.0}
@@ -52,23 +53,91 @@ def load_utility_overrides(registry_dir: Path) -> dict[str, dict[str, Any]]:
     return result
 
 
-def load_registry_items(registry_dir: Path) -> dict[str, dict[str, Any]]:
-    """Index registry records by id and path for metadata enrichment."""
-    result: dict[str, dict[str, Any]] = {}
-    for path in sorted(registry_dir.glob("*.yaml")):
-        if path.name == "utility_metadata.yaml":
+KNOWLEDGE_KINDS = {"knowledge", "prompts"}
+WORKFLOW_KINDS = {"research_assets", "decisions", "workflow_improvement_backlog", "registry"}
+
+
+def json_dates(value: Any) -> Any:
+    """Normalize only YAML dates. Unsupported objects still fail JSON serialization."""
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, dict):
+        return {json_dates(k): json_dates(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [json_dates(v) for v in value]
+    return value
+
+
+def _kind(kind: str) -> str:
+    return "prompts" if kind == "prompt" else kind
+
+
+def registry_rows(path: Path) -> list[dict[str, Any]]:
+    kind = _kind(path.stem)
+    data = _read_yaml(path)
+    records = []
+    for name in ("prompts", "prompt") if kind == "prompts" else (kind,):
+        rows = data.get(name)
+        if not isinstance(rows, list):
             continue
-        data = _read_yaml(path)
-        for rows in data.values():
-            if not isinstance(rows, list):
+        for item in rows:
+            if not isinstance(item, dict):
                 continue
-            for row in rows:
-                if not isinstance(row, dict):
-                    continue
-                for key in (row.get("id"), row.get("path"), row.get("asset_dir")):
-                    if key:
-                        result[str(key)] = row
-    return result
+            row = {**item, "kind": kind}
+            if "id" not in row and "issue_id" in row:
+                row["id"] = row["issue_id"]
+            if "path" not in row and "asset_dir" in row:
+                row["path"] = row["asset_dir"]
+            records.append(row)
+    return records
+
+
+_Index = dict[tuple[str, str], dict[str, Any] | None]
+
+
+def load_registry_items(registry_dir: Path) -> _Index:
+    """Index authoritative registries. A conflicting key remains ambiguous."""
+    index: _Index = {}
+    for kind in KNOWLEDGE_KINDS | WORKFLOW_KINDS | {"prompt"}:
+        for row in registry_rows(registry_dir / f"{kind}.yaml"):
+            for field in ("id", "path"):
+                value = row.get(field)
+                if isinstance(value, str) and value.strip():
+                    key = (field, value)
+                    index[key] = row if index.get(key, row) == row else None
+    return index
+
+
+def _resolve(result: dict[str, Any], index: _Index) -> dict[str, Any] | None:
+    row = None
+    for field in ("id", "path"):
+        if field not in result:
+            continue
+        value = result[field]
+        if not isinstance(value, str) or not value.strip():
+            return None
+        match = index.get((field, value))
+        if match is None or (row is not None and row != match):
+            return None
+        row = match
+    if row is None or _kind(result.get("kind", row["kind"])) != row["kind"]:
+        return None
+    for field in ("id", "path"):
+        if field in row and (not isinstance(row[field], str) or index.get((field, row[field])) != row):
+            return None
+    return row
+
+
+def _eligible(row: dict[str, Any]) -> bool:
+    status = row.get("status")
+    if not isinstance(status, str) or status not in PROMOTION_STATUSES:
+        return False
+    if row.get("superseded_by") or row.get("superseded"):
+        return False
+    return any(
+        isinstance(refs, list) and any(isinstance(ref, str) and ref.strip() for ref in refs)
+        for refs in (row.get("evidence_refs"), row.get("verification_refs"))
+    )
 
 
 def _parse_date(value: Any) -> datetime | None:
@@ -87,9 +156,9 @@ def _evidence_grade(item: dict[str, Any]) -> str:
         return explicit
     status = str(item.get("status") or "").lower()
     refs = item.get("evidence_refs") or item.get("verification_refs") or []
-    if status in {"validated", "reusable", "approved", "pass", "paper_ready"} and refs:
+    if status in PROMOTION_STATUSES and refs:
         return "A"
-    if status in {"validated", "reusable", "approved", "pass", "paper_ready"}:
+    if status in PROMOTION_STATUSES:
         return "B"
     if status in {"candidate", "pending validation", "hypothesis"}:
         return "C" if status != "hypothesis" else "D"
@@ -115,21 +184,14 @@ def _reuse_score(item: dict[str, Any]) -> float:
 def enrich_result(
     result: dict[str, Any],
     rank: int,
-    registry_items: dict[str, dict[str, Any]],
+    row: dict[str, Any],
     overrides: dict[str, dict[str, Any]],
     now: datetime | None = None,
 ) -> dict[str, Any]:
     now = now or datetime.now(timezone.utc)
-    key_candidates = [str(result.get("id") or ""), str(result.get("path") or "")]
-    base = {}
-    for key in key_candidates:
-        if key in registry_items:
-            base = {**base, **registry_items[key]}
-        if key in overrides:
-            base = {**base, **overrides[key]}
-    registry_id = str(base.get("id") or "")
-    if registry_id in overrides:
-        base = {**base, **overrides[registry_id]}
+    base = dict(row)
+    for field in ("path", "id"):
+        base.update(overrides.get(row.get(field), {}))
     semantic = max(0.0, min(1.0, 1.0 / (rank + 1)))
     domain_fit = float(base.get("domain_fit", 0.5) or 0.5)
     evidence_grade = _evidence_grade(base)
@@ -152,7 +214,11 @@ def enrich_result(
         "provenance": base.get("provenance") or {"registry": base.get("id", ""), "path": result.get("path", "")},
         "status": base.get("status", "unrated"),
     }
-    return {**result, "utility": metadata}
+    item = {**result, "kind": row["kind"], "utility": metadata}
+    for field in ("id", "path"):
+        if field in row:
+            item[field] = row[field]
+    return json_dates(item)
 
 
 def rank_results(
@@ -160,30 +226,32 @@ def rank_results(
     registry_dir: Path,
     limit: int = 10,
     minimum_reliable_score: float = 0.45,
+    *,
+    mode: str = "strict",
 ) -> dict[str, Any]:
-    """Rank FTS results and return null reuse when no result clears the reliability gate."""
-    registry_items = load_registry_items(registry_dir)
+    """Qualify against authoritative records before ranking or limiting the pool."""
+    if mode not in ("strict", "explore"):
+        raise ValueError("invalid_input")
+    index = load_registry_items(registry_dir)
     overrides = load_utility_overrides(registry_dir)
-    enriched = [enrich_result(item, index, registry_items, overrides) for index, item in enumerate(results)]
+    now = datetime.now(timezone.utc)
+    enriched = []
+    for item in results:
+        row = _resolve(item, index)
+        if row is None or (mode == "strict" and not _eligible(row)):
+            continue
+        enriched.append(enrich_result(item, len(enriched), row, overrides, now))
     enriched.sort(key=lambda item: item["utility"]["utility_score"], reverse=True)
     enriched = enriched[: max(1, min(int(limit), 50))]
-    selected = next(
-        (
-            item
-            for item in enriched
-            if item["utility"]["utility_score"] >= minimum_reliable_score
-            and item["utility"]["evidence_grade"] != "unknown"
-        ),
-        None,
-    )
+    reliable = [
+        item for item in enriched
+        if mode == "strict" and item["utility"]["utility_score"] >= minimum_reliable_score
+    ]
+    selected = reliable[0] if reliable else None
     return {
         "results": enriched,
         "result_count": len(enriched),
-        "reliable_result_count": sum(
-            item["utility"]["utility_score"] >= minimum_reliable_score
-            and item["utility"]["evidence_grade"] != "unknown"
-            for item in enriched
-        ),
+        "reliable_result_count": len(reliable),
         "reuse": (
             {
                 "selected_path": selected.get("path"),
