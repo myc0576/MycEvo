@@ -1,0 +1,14 @@
+{
+  "diameters": [
+    10,
+    20
+  ],
+  "weights": [
+    1,
+    1
+  ],
+  "basis": "number",
+  "diameter_unit": "um",
+  "reported_d32": 18,
+  "atol": 1e-08
+}

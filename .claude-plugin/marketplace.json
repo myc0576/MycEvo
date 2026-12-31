@@ -1,0 +1,14 @@
+{
+  "name": "mycevo-scientific-skills",
+  "owner": {
+    "name": "MycEvo maintainers"
+  },
+  "plugins": [
+    {
+      "name": "mycevo-arsenal",
+      "source": "./",
+      "version": "0.2.0-rc.1",
+      "description": "Fourteen offline scientific checks for energy and mechanical engineering across six domains."
+    }
+  ]
+}

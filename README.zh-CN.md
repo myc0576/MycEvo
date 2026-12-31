@@ -47,6 +47,48 @@ MycEvo 涓嶇粦瀹氭ā鍨嬶紝涓嶅唴缃?LLM锛涚‘瀹氭€?demo 涓嶈�
 
 瑙勮寖鐘舵€佷互[鍙戝竷濂戠害鐭╅樀](docs/release/community-release-contract.md)涓哄噯銆傚彧鏈夊崟鐢ㄦ埛鏍稿績寰幆姣忎竴椤归兘杈惧埌 `shipped + tested`锛孧ycEvo 鎵嶄娇鐢?**Community** 鍚嶇О銆?
 
+## Energy & Mechanical Engineering Scientific Arsenal
+
+**能源动力与机械工程垂直科研武器库 · 14 Skills · 6 Domains**
+
+从仓库根目录运行下列命令。第一组用标准库核对三网格收敛性，正例得到二阶收敛和 1.2376% 的细网格 GCI。把粗网格值从 116 改成 100，检查器会以退出码 3 报告 `oscillatory_sequence`。校验分发清单需要 PyYAML。第二组需要含 Arsenal 服务的 MycEvo，最后一条命令启动 stdio 服务。
+
+```sh
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo bad --json
+python scripts/validate_arsenal_skills.py --json
+```
+
+```sh
+mycevo arsenal doctor --json
+inputs='{"r":2,"f":[101,104,116]}'
+mycevo arsenal plan fluids.grid_convergence --inputs "$inputs" --json
+mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json
+mycevo arsenal setup --client codex --dry-run --json
+mycevo-arsenal-mcp --workspace-root .
+```
+
+参考 [K-Dense 技能索引](https://github.com/K-Dense-AI/scientific-agent-skills/tree/cf1d86a151032053f89089b79f24642240b754cb)，先选物理主张，再查看技能中的输入、判据和反例。下表命令在对应技能目录内执行，把 `good` 换成 `bad` 即可复现错误。
+
+| 领域 | 研究主张 | 技能 | 离线命令 | 错误注入点 | 可选 BYO 引擎 |
+|---|---|---|---|---|---|
+| 燃烧 | 反应配平 | [combustion-balance-audit](skills/combustion-balance-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | H₂O × ½ → `element_imbalance` | cantera |
+| 燃烧 | 点火峰是否截尾 | [ignition-mechanism-check](skills/ignition-mechanism-check/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 删末点 → `peak_censored` | cantera |
+| 热力学 | 循环熵产 | [thermal-cycle-audit](skills/thermal-cycle-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | Qout 50 → 40, W 50 → 60 → `negative_entropy_generation` | coolprop |
+| 热力学 | 壁面热流闭合 | [heat-flux-closure](skills/heat-flux-closure/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 右端项 × ½ → `flux_nonclosure` | coolprop |
+| 流体 | 网格收敛 | [cfd-grid-convergence](skills/cfd-grid-convergence/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 116 → 100 → `oscillatory_sequence` | openfoam, openpaso |
+| 流体 | 索特平均直径 | [spray-spectrum-audit](skills/spray-spectrum-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 18 → 15 μm → `moment_mismatch` | pot |
+| 流体 | 模态演化 | [flow-modal-audit](skills/flow-modal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 调换目标帧 → `snapshot_mismatch` | openpiv |
+| 光学逆问题 | 加权伴随 | [tomography-adjoint-audit](skills/tomography-adjoint-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | B = Aᵀ + I → `adjoint_mismatch` | pylops, deepinv |
+| 光学逆问题 | 噪声界相容性 | [sparse-view-inversion](skills/sparse-view-inversion/SKILL.md) | `python -IS scripts/check.py --demo good --json` | b₁ + 1 → `model_incompatible` | deepinv, pylops, mitsuba |
+| 机械与储能 | 网格方向 | [cad-mesh-quality](skills/cad-mesh-quality/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 交换节点 → `inverted_element` | cadquery, freecad, gmsh |
+| 机械与储能 | 静力唯一性 | [fem-rigid-mode-audit](skills/fem-rigid-mode-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 删除固支 → `unconstrained_mode` | openpaso, dolfinx |
+| 机械与储能 | 电荷与热量 | [battery-electrothermal-audit](skills/battery-electrothermal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 反转符号 → `charge_nonclosure` | pybamm |
+| 验证与 UQ | 灵敏度与量纲 | [uq-sensitivity-audit](skills/uq-sensitivity-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | m + s → `dimension_mismatch` | salib, jacobian |
+| 验证与 UQ | 帕累托证据 | [solver-pareto-replay](skills/solver-pareto-replay/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 篡改 C → `evidence_digest_mismatch` | openpaso, tooluniverse |
+
+服务返回 `data.run_id` 后，用 `mycevo arsenal verify RUN_ID --json` 核验证据，用 `mycevo arsenal replay RUN_ID --json` 离线重放。每次结果保留 Evidence、Unknowns 和 Falsification，等待人工复核。外部引擎仅支持检查与规划。[四客户端接入和桥接边界](docs/integrations/arsenal/README.md)。
+
 ## 浜斿垎閽熸湰鍦?Demo
 
 闇€瑕?Python 3.10 鎴栨洿楂樼増鏈€?

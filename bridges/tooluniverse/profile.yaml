@@ -1,0 +1,3 @@
+name: mycevo_arsenal
+description: Plan an offline lookup of solver metadata from a local catalog.
+required_env: []

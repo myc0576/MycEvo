@@ -1,0 +1,14 @@
+{
+  "heat_kj_kg": [
+    100,
+    -40
+  ],
+  "reservoir_k": [
+    600,
+    300
+  ],
+  "work_kj_kg": 60,
+  "mode": "engine",
+  "atol_kj_kg": 1e-10,
+  "atol_kj_kg_k": 1e-10
+}

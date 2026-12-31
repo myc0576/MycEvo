@@ -1,0 +1,18 @@
+{
+  "environment_id": "tooluniverse",
+  "upstream": "https://github.com/mims-harvard/ToolUniverse",
+  "license": "Apache-2.0",
+  "capabilities": [
+    "tool-discovery"
+  ],
+  "tool_ids": [
+    "verification.solver_pareto"
+  ],
+  "operations": {
+    "verification.solver_pareto": "catalog.solver_metadata"
+  },
+  "mode": "offline_mapping_only",
+  "executable": false,
+  "network": false,
+  "auto_approve": false
+}

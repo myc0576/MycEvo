@@ -26,7 +26,33 @@ allow:
     - scripts/public_release.py
     - scripts/registry_tool.py
     - scripts/self_evolution_loop.py
+    - scripts/starter_workflow_installer.py
+    - scripts/visual_to_editable_router.py
+    - workflows/visual_to_editable/router_rules.yaml
+    - scripts/validate_arsenal_skills.py
+    - plugin.json
+    - .claude-plugin/plugin.json
+    - .claude-plugin/marketplace.json
   prefixes:
+    - examples/visual_to_editable_minimal/
+    - docs/integrations/arsenal/
+    - skills/combustion-balance-audit/
+    - skills/ignition-mechanism-check/
+    - skills/thermal-cycle-audit/
+    - skills/heat-flux-closure/
+    - skills/cfd-grid-convergence/
+    - skills/spray-spectrum-audit/
+    - skills/flow-modal-audit/
+    - skills/tomography-adjoint-audit/
+    - skills/sparse-view-inversion/
+    - skills/cad-mesh-quality/
+    - skills/fem-rigid-mode-audit/
+    - skills/battery-electrothermal-audit/
+    - skills/uq-sensitivity-audit/
+    - skills/solver-pareto-replay/
+    - bridges/jacobian/
+    - bridges/openpaso/
+    - bridges/tooluniverse/
     - .github/
     - assets/readme/mycevo-
     - docs/architecture/
@@ -48,6 +74,9 @@ allow:
 ignore:
   path_markers:
     - /.git/
+    - /.mycevo/
+    - /.venv/
+    - /logs/
     - /.omx/
     - .egg-info/
     - __pycache__/

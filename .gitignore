@@ -30,6 +30,7 @@ htmlcov/
 
 # ResearchLoop generated local state and traces
 runs/
+.mycevo/arsenal/
 state/
 reports/health/
 reports/evaluation/

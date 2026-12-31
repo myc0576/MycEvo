@@ -47,6 +47,48 @@ MycEvo is intentionally model-agnostic. It does not bundle an LLM and the determ
 
 The normative status table is [the release contract](docs/release/community-release-contract.md). MycEvo will use the **Community** label only after every required single-user lifecycle row is shipped and tested.
 
+## Energy & Mechanical Engineering Scientific Arsenal
+
+**能源动力与机械工程垂直科研武器库 · 14 Skills · 6 Domains**
+
+From the source root, test three-grid convergence with the Python standard library. The control gives second-order convergence and a fine-grid GCI of 1.2376%. Changing the coarse value from 116 to 100 produces `oscillatory_sequence` and exit 3. The distribution validator needs PyYAML. The second block requires an Arsenal-enabled MycEvo installation and ends by starting the stdio server.
+
+```sh
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo bad --json
+python scripts/validate_arsenal_skills.py --json
+```
+
+```sh
+mycevo arsenal doctor --json
+inputs='{"r":2,"f":[101,104,116]}'
+mycevo arsenal plan fluids.grid_convergence --inputs "$inputs" --json
+mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json
+mycevo arsenal setup --client codex --dry-run --json
+mycevo-arsenal-mcp --workspace-root .
+```
+
+As in the [K-Dense skill index](https://github.com/K-Dense-AI/scientific-agent-skills/tree/cf1d86a151032053f89089b79f24642240b754cb), choose a claim and open its skill for inputs, criteria and counterexamples. Run each command inside the linked skill directory. Replace `good` with `bad` to reproduce the fault.
+
+| Domain | Claim | Skill | Offline command | Fault injection | Optional BYO |
+|---|---|---|---|---|---|
+| combustion | Reaction closure | [combustion-balance-audit](skills/combustion-balance-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | H₂O × ½ → `element_imbalance` | cantera |
+| combustion | Interior ignition peak | [ignition-mechanism-check](skills/ignition-mechanism-check/SKILL.md) | `python -IS scripts/check.py --demo good --json` | drop last sample → `peak_censored` | cantera |
+| thermodynamics | Cycle entropy | [thermal-cycle-audit](skills/thermal-cycle-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | Qout 50 → 40, W 50 → 60 → `negative_entropy_generation` | coolprop |
+| thermodynamics | Wall flux | [heat-flux-closure](skills/heat-flux-closure/SKILL.md) | `python -IS scripts/check.py --demo good --json` | halve right RHS → `flux_nonclosure` | coolprop |
+| fluids | Grid convergence | [cfd-grid-convergence](skills/cfd-grid-convergence/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 116 → 100 → `oscillatory_sequence` | openfoam, openpaso |
+| fluids | Sauter mean | [spray-spectrum-audit](skills/spray-spectrum-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 18 → 15 μm → `moment_mismatch` | pot |
+| fluids | POD and DMD | [flow-modal-audit](skills/flow-modal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | swap targets → `snapshot_mismatch` | openpiv |
+| inverse-optics | Weighted adjoint | [tomography-adjoint-audit](skills/tomography-adjoint-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | B = Aᵀ + I → `adjoint_mismatch` | pylops, deepinv |
+| inverse-optics | Noise compatibility | [sparse-view-inversion](skills/sparse-view-inversion/SKILL.md) | `python -IS scripts/check.py --demo good --json` | b₁ + 1 → `model_incompatible` | deepinv, pylops, mitsuba |
+| mechanical-cae | Mesh orientation | [cad-mesh-quality](skills/cad-mesh-quality/SKILL.md) | `python -IS scripts/check.py --demo good --json` | swap nodes → `inverted_element` | cadquery, freecad, gmsh |
+| mechanical-cae | Static uniqueness | [fem-rigid-mode-audit](skills/fem-rigid-mode-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | remove support → `unconstrained_mode` | openpaso, dolfinx |
+| mechanical-cae | Charge and heat | [battery-electrothermal-audit](skills/battery-electrothermal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | reverse ΔSOC → `charge_nonclosure` | pybamm |
+| uq-verification | Sensitivity and SI | [uq-sensitivity-audit](skills/uq-sensitivity-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | m + s → `dimension_mismatch` | salib, jacobian |
+| uq-verification | Pareto evidence | [solver-pareto-replay](skills/solver-pareto-replay/SKILL.md) | `python -IS scripts/check.py --demo good --json` | alter C → `evidence_digest_mismatch` | openpaso, tooluniverse |
+
+Use the returned `data.run_id` with `mycevo arsenal verify RUN_ID --json` and `mycevo arsenal replay RUN_ID --json`. Review Evidence, Unknowns and Falsification together. Results remain pending review. External providers support discovery and planning only. See [client setup and bridge boundaries](docs/integrations/arsenal/README.md).
+
 ## Five-minute local demo
 
 Requirements: Python 3.10 or newer.

@@ -1,0 +1,15 @@
+{
+  "k_w_m_k": 1,
+  "length_m": 1,
+  "left_k": 400,
+  "right_k": 300,
+  "centers_k": [
+    375,
+    325
+  ],
+  "source_w_m3": [
+    0,
+    0
+  ],
+  "atol_w_m2": 1e-08
+}

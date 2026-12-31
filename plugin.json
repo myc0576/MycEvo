@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mycevo-arsenal",
+  "version": "0.2.0-rc.1",
+  "description": "Fourteen offline scientific checks for energy and mechanical engineering across six domains.",
+  "author": {
+    "name": "MycEvo maintainers"
+  },
+  "homepage": "https://github.com/myc0576/MycEvo",
+  "repository": "https://github.com/myc0576/MycEvo",
+  "license": "Apache-2.0",
+  "keywords": [
+    "energy",
+    "combustion",
+    "cfd",
+    "tomography",
+    "inverse-problems",
+    "mechanical-engineering",
+    "scientific-skills"
+  ]
+}
