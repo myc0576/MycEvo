@@ -230,3 +230,19 @@ def test_runner_glob_collects_only_matching_new_regular_files(tmp_path):
     result = _run(tmp_path, "Path('a1.txt').touch(); Path('b3.txt').touch()", ["?[12].txt"])
     assert result["status"] == "executed_unverified"
     assert [item["path"] for item in result["outputs"]] == ["a1.txt"]
+
+
+def test_timeout_descendant_cannot_supply_the_next_runs_output(tmp_path):
+    # POSIX descendants share the runner's new process group. Force escalation
+    # even if the leader exits as soon as it receives SIGTERM.
+    child = ("import time,signal; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+             "time.sleep(.8); open('x','w').write('old run')")
+    spawn = f"import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',{child!r}]); "
+    if sys.platform == "win32":
+        # Windows offers only direct-child termination in this runner.
+        spawn = "import time; "
+    first = _run(tmp_path, spawn + "time.sleep(4)", paths=["x"], timeout=.3)
+    assert first["status"] == "failed_timeout" and first["outputs"] == []
+    second = _run(tmp_path, "import time; time.sleep(1.2)", paths=["x"], timeout=3)
+    assert second["status"] == "failed_missing_output" and second["outputs"] == []
+    assert not (tmp_path / "x").exists()

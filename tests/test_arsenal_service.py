@@ -195,3 +195,37 @@ def test_commit_order_and_uncommitted_runs_are_not_visible(call, monkeypatch, tm
     assert call("run", tool_id=ENERGY, inputs=d.NEGATIVE)["code"] == "revision_conflict"
     assert events[:-1] == ["evaluation", "falsification", "unknown", "provenance"]
     assert call("verify", run_id=events[-1])["code"] == "not_found"
+
+
+@pytest.mark.parametrize("action", ["list", "search"])
+def test_title_contract_and_oversized_projection_preserve_detail(monkeypatch, tmp_path, action):
+    from mycevo.arsenal import catalog, contracts
+
+    rows = catalog.list_tools()
+    contracts.validate("tool", {**rows[0], "title": "🌡" * 128})
+    for title in ("a" * 513, "🌡" * 129, "热" * 1500):
+        with pytest.raises(ValueError, match="invalid_input"):
+            contracts.validate("tool", {**rows[0], "title": title})
+    rows[0]["title"] = "热" * 1500
+    monkeypatch.setattr(catalog, action if action == "search" else "list_tools", lambda *a, **kw: rows)
+    monkeypatch.setattr(catalog, "describe", lambda tool_id: rows[0])
+    params = {"query": "热"} if action == "search" else {}
+    seen = []
+    while True:
+        page = check(service.invoke(action, dict(params, offset=len(seen), limit=3), workspace=tmp_path))
+        assert page["ok"] and page["data"]["items"]
+        seen.extend(page["data"]["items"])
+        if page["data"]["next_offset"] is None:
+            break
+        assert page["data"]["next_offset"] == len(seen)
+    assert [r["tool_id"] for r in seen] == [r["tool_id"] for r in rows]
+    assert seen[0]["title_truncated"] and rows[0]["title"].startswith(seen[0]["title"])
+    assert 0 < len(seen[0]["title"].encode()) <= 512
+    raw = bytearray()
+    while True:
+        args = dict(tool_id=rows[0]["tool_id"], offset=len(raw))
+        page = check(service.invoke("describe", args, workspace=tmp_path))["data"]
+        raw.extend(base64.b64decode(page["data"], validate=True))
+        if page["next_offset"] is None:
+            break
+    assert json.loads(raw)["title"] == "热" * 1500

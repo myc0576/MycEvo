@@ -60,10 +60,10 @@ def check_dimensions(tool_id: str, d: dict[str, Any]) -> None:
         from .linalg import cholesky, transpose
 
         n = len(d["load_n"])
-        for matrix in (d["k"], d["m"]):
-            _matrix(matrix, n, n)
-            require(matrix == transpose(matrix))
-        cholesky(d["m"])
+        _matrix(d["k"], n, n)
+        require(d["k"] == transpose(d["k"]))
+        _matrix(d["m"], n, n)
+        cholesky(d["m"])  # Same symmetry and pivot checks as the mode solver.
         require(all(type(i) is int and i < n for i in d["fixed"]))
         _same(d["load_n"], *d.get("rigid_basis", []))
     elif tool_id == "energy.battery_electrothermal":

@@ -93,13 +93,17 @@ def symmetric_eigen(a):
 
 
 def cholesky(a):
+    if not a or any(len(row) != len(a) for row in a) or a != transpose(a):
+        raise ValueError("invalid_input")
+    # Compare the pivot before sqrt, independently of the physics tolerance.
+    floor = max(1e-12 * max(row[i] for i, row in enumerate(a)), 1e-15)
     lower = [[0.0] * len(a) for _ in a]
     for i, row in enumerate(a):
         for j in range(i + 1):
             d = row[j] - dot(lower[i][:j], lower[j][:j])
+            if i == j and not d > floor:
+                raise ValueError("invalid_input")
             lower[i][j] = sqrt(d) if i == j else d / lower[j][j]
-        if lower[i][i] <= 0:
-            raise ValueError("invalid_input")
     return lower
 
 

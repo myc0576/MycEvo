@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import signal
 import subprocess
 import time
 from fnmatch import fnmatchcase
@@ -107,6 +108,30 @@ def _hash_file(path: Path) -> str:
     return f"sha256:{digest.hexdigest()}"
 
 
+def _stop_timed_out(proc: subprocess.Popen[str]) -> None:
+    try:
+        if os.name != "posix":
+            proc.kill()
+            return
+        # The group may still have writers even after its leader exits. Don't
+        # reap the leader (and release its PID) before signalling the group.
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+            time.sleep(0.1)
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except PermissionError:
+                # macOS reports EPERM for a group containing only zombies.
+                # Reap the leader and require the group to be gone or killable.
+                if proc.poll() is None:
+                    raise
+                os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    finally:
+        proc.wait()
+
+
 def run_subprocess(
     *,
     workspace: Path,
@@ -132,10 +157,17 @@ def run_subprocess(
     outputs = []
     started = time.time()
     try:
-        completed = subprocess.run(
-            list(command), cwd=workspace, capture_output=True, text=True, errors="replace",
-            timeout=timeout_seconds, check=False, env={**os.environ, "MYCEVO_RUNNER_WORKSPACE": str(workspace)},
-        )
+        with subprocess.Popen(
+            list(command), cwd=workspace, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, errors="replace", start_new_session=os.name == "posix",
+            env={**os.environ, "MYCEVO_RUNNER_WORKSPACE": str(workspace)},
+        ) as proc:
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout_seconds)
+            except subprocess.TimeoutExpired:
+                _stop_timed_out(proc)
+                raise
+            completed = subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
         if completed.returncode:
             status = "failed_nonzero_exit"
             error = f"subprocess exited with code {completed.returncode}"

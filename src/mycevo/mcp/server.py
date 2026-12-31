@@ -260,7 +260,7 @@ def propose_workflow_change() -> dict[str, Any]:
 
 def self_test() -> dict[str, Any]:
     rebuild = {"ok": True, "backend": "packaged-registry-search"}
-    search = _search_kb_impl("SC-NMT", 5)
+    search = _search_kb_impl("demo", 5)
     health = _get_closeout_health_impl()
     projects = _get_project_health_impl()
     feedback = _record_feedback_impl("self-test", "needs_review", "MCP self-test write boundary check")

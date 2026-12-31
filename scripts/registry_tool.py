@@ -121,45 +121,24 @@ REQUIRED_FIELDS = {
 }
 
 
-KNOWN_REPAIRS = {
-    "knowledge": {
-        "20260623_historical_session_ingestion_workflow": {
-            "title": "SC-NMT 历史 Codex 会话批量沉淀工作流",
-            "verification": "扫描 551 个 session 文件，识别 72 个 SC-NMT 会话，并生成 inventory、registry 与报告。",
-        },
-        "20260623_sc_nmt_calibration_projection_history": {
-            "title": "SC-NMT 标定与投影几何历史会话沉淀",
-            "verification": "历史会话归纳，需结合 calibration artifacts 后续验证。",
-        },
-        "20260623_sc_nmt_scatter_alignment_history": {
-            "title": "SC-NMT 预处理与散射对齐历史会话沉淀",
-            "verification": "历史会话归纳，需结合 QC/approval artifacts 后续验证。",
-        },
-        "20260623_sc_nmt_mie_art_reconstruction_history": {
-            "title": "SC-NMT ART、Geo-SART、Mie-SART 与 Mie-Pk-TV-S 历史沉淀",
-            "verification": "历史会话归纳，需结合 metrics/volume exports 后续验证。",
-        },
-        "20260623_sc_nmt_historical_visual_materials": {
-            "title": "SC-NMT 历史 PPT 与科学可视化素材沉淀",
-            "verification": "历史 PPT 任务归纳，并引用 visual closeout asset。",
-        },
-        "20260623_sc_nmt_paper_claim_boundary_history": {
-            "title": "SC-NMT 论文 claim boundary 历史沉淀",
-            "verification": "结合历史 memory 与 claim boundary 归纳，需后续论文证据确认。",
-        },
-    },
-    "prompts": {
-        "20260623_batch_sc_nmt_session_ingestion_prompt": {
-            "title": "批量 SC-NMT 历史 Codex 会话沉淀 Prompt",
-            "task": "将 SC-NMT 历史会话批量沉淀到 harness、knowledge、research_assets 和 decision records。",
-        }
-    },
-    "decisions": {
-        "20260623_grouped_historical_session_assetization": {
-            "decision": "SC-NMT 历史会话采用 inventory、主题聚类和按类别知识卡沉淀的方式处理。"
-        }
-    },
-}
+def load_repairs(path: Path | None) -> dict[str, Any]:
+    """Read only explicitly supplied, local text corrections keyed by registry and ID."""
+    if path is None:
+        return {}
+    if not path.is_file():
+        raise ValueError("missing repairs file")
+    repairs = read_yaml(path)
+    allowed = {"knowledge": {"title", "verification"}, "prompts": {"title", "task"},
+               "decisions": {"decision"}}
+    for name, items in repairs.items():
+        if name not in allowed or not isinstance(items, dict):
+            raise ValueError("invalid repairs registry")
+        for item_id, fields in items.items():
+            if (not isinstance(item_id, str) or not isinstance(fields, dict)
+                    or not fields.keys() <= allowed[name]
+                    or not all(isinstance(value, str) for value in fields.values())):
+                raise ValueError("invalid repair fields")
+    return repairs
 
 
 def registry_list_name(name: str) -> str:
@@ -221,9 +200,9 @@ def normalize_metadata(item: dict[str, Any]) -> None:
     item.setdefault("superseded_by", "")
 
 
-def repair_known_encoding() -> dict[str, Any]:
+def repair_known_encoding(repairs_file: Path | None = None) -> dict[str, Any]:
     changed: list[str] = []
-    for name, repairs in KNOWN_REPAIRS.items():
+    for name, repairs in load_repairs(repairs_file).items():
         data = load_registry(name)
         items = data.get(name, [])
         for item in items:
@@ -394,7 +373,9 @@ def main() -> int:
     sub.add_parser("scan-knowledge")
     sub.add_parser("scan-prompts")
     sub.add_parser("scan-assets")
-    sub.add_parser("repair-known-encoding")
+    repair = sub.add_parser("repair-known-encoding")
+    repair.add_argument("--repairs-file", type=Path,
+                        help="Optional local YAML mapping of registry to item IDs and text fields")
     sub.add_parser("sync")
     args = parser.parse_args()
 
@@ -412,7 +393,7 @@ def main() -> int:
         print_result(scan_assets())
         return 0
     if args.command == "repair-known-encoding":
-        print_result(repair_known_encoding())
+        print_result(repair_known_encoding(args.repairs_file))
         return 0
     if args.command == "sync":
         print_result(sync_registry())

@@ -154,7 +154,20 @@ def catalog(root, ids):
         require(not re.search(r'"\$(?:dynamicR|r)ef":\s*"(?!#)', json.dumps(schema)), "external reference")
         validator = Draft202012Validator(schema)
         require(all(validator.is_valid(case) for case in examples), "fixture schema " + tool)
-    require(seen - SMOKE == ids.keys(), "missing tool declaration")
+    require(seen == ids.keys() | SMOKE, "missing tool declaration")
+
+
+def check_demos(path, examples):
+    # Only the built-in evaluator is trusted. Never import a skill script.
+    from mycevo.arsenal.builtins import evaluate
+
+    tool, _, code = SKILLS[path.name]
+    for label, payload, finding in zip(("good", "bad"), examples,
+                                       ("consistent_on_tests", "contradicted"), strict=True):
+        result = evaluate(tool, payload)
+        require(result["finding"] == finding, f"{label}.json must produce {finding}")
+        if label == "bad":
+            require(code and result["metrics"]["code"] == code, f"bad.json must produce {code}")
 
 
 def plugins(root):
@@ -230,11 +243,15 @@ def validate(root=ROOT):
         if (root / item).exists():
             check(root / item, check_private)
     check(root / "src/mycevo/arsenal/specs/tools", catalog, ids)
+    if (root / "src/mycevo/arsenal").is_dir() and not errors:
+        for name, (tool, _, _) in SKILLS.items():
+            check(root / "skills" / name, check_demos, ids[tool][0])
     return {"ok": not errors, "errors": errors, "skill_count": groups["skills"],
             "bridge_count": groups["bridges"]}
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "src"))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()

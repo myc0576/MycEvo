@@ -65,14 +65,19 @@ def _cross(a, b):
 def mesh(d):
     points = d["points"]
     faces, centers, determinants, ratios = {}, [], [], []
+    seen = set()
     for i, cell in enumerate(d["cells"]):
+        key = tuple(sorted(cell))
+        if key in seen:
+            return checks("duplicate_element", worst_cell=i)
+        seen.add(key)
         nodes = [points[j] for j in cell]
         a, b, c = [_diff(v, nodes[0]) for v in nodes[1:]]
         determinants.append(dot(a, _cross(b, c)))
         edges = [dist(u, v) for u, v in combinations(nodes, 2)]
         ratios.append(max(edges) / min(edges) if min(edges) else None)
         centers.append([fsum(axis) / 4 for axis in zip(*nodes)])
-        for face in combinations(sorted(cell), 3):
+        for face in combinations(key, 3):
             faces.setdefault(face, []).append(i)
     angles = {}
     for i, (face, cells) in enumerate(faces.items()):

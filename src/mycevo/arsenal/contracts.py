@@ -73,6 +73,8 @@ def validate(kind: str, value: J) -> None:
     try:
         _validator(kind).validate(value)
         if kind == "tool":
+            if len(value["title"].encode("utf-8")) > 512:
+                raise ValueError("invalid_input")
             for key in ("input_schema", "output_schema"):
                 Draft202012Validator.check_schema(value[key])
                 resource = DRAFT202012.create_resource(value[key])

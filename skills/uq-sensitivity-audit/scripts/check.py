@@ -64,6 +64,8 @@ def sensitivity(d):
             actual = fsum(t["scale"] * t["values"][j] for t in terms)
             if abs(actual - expected) > d["atol"]:
                 return checks("scale_mismatch")
+    # Preserve small differences before taking any conditional means.
+    y = [v - y[0] for v in y]
     variance = pvariance(y)
     if not variance:
         return checks("constant_output", variance=variance, inconclusive=True)
@@ -71,9 +73,13 @@ def sensitivity(d):
     for i in range(len(labels)):
         bit = 1 << (len(labels) - i - 1)
         pairs = [(a, y[j | bit]) for j, a in enumerate(y) if not j & bit]
-        first.append(pvariance([fmean(values) for values in zip(*pairs)]) / variance)
-        total.append(1 - pvariance([fmean(pair) for pair in pairs]) / variance)
         effects = [b - a for a, b in pairs]
+        # Binary factors have equal weights. The conditional variance within
+        # each pair is (b-a)²/4, avoiding subtraction from a nearly equal 1.
+        first.append((fsum(effects) / len(effects))**2 / (4 * variance))
+        total.append(fsum(v**2 for v in effects) / len(effects) / (4 * variance))
+        if not (0 <= first[-1] <= 1 and 0 <= total[-1] <= 1):
+            return checks("index_out_of_range", inconclusive=True, variance=variance)
         mu.append(fmean(map(abs, effects)))
         sigma.append(pstdev(effects))
     error = max(abs(a - b) for a, b in zip(first, d["expected_first"]))

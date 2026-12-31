@@ -264,3 +264,86 @@ def test_recompute_derives_threshold_even_if_evaluation_used_wrong_bound(monkeyp
     assert builtins.recompute(POWER, data, wrong) == dict(
         ok=False, finding=NO, metric_value=1, controls_ok=True,
     )
+
+
+@pytest.mark.parametrize("power,out,loss,tol,expected", [
+    (1., 1., 2**-55, 2**-56, 2**-55),
+    (1., 2**-55, 1., 2**-56, 2**-55),
+    (1e16, 1., 1e16, 0, 1.),
+])
+def test_small_power_residual_survives_cancellation(power, out, loss, tol, expected):
+    result = run(POWER, in_w=power, out_w=out, loss_w=loss, atol_w=tol)
+    assert result["finding"] == NO and result["metrics"]["residual_w"] == expected
+    assert result["witness"]["metric_value"] == expected
+
+
+def _standalone(tmp_path, name, inputs, expected):
+    script = Path(__file__).resolve().parents[1] / "skills" / name / "scripts/check.py"
+    payload = tmp_path / "input.json"
+    payload.write_text(json.dumps(inputs), encoding="utf-8")
+    proc = subprocess.run([sys.executable, "-IS", str(script), "--input", str(payload), "--json"],
+                          cwd=tmp_path, capture_output=True, text=True, timeout=15)
+    assert proc.returncode == expected, (proc.stdout, proc.stderr)
+    return json.loads(proc.stdout)
+
+
+def _check_both(tmp_path, name, key, inputs, finding):
+    result = builtins.evaluate(key, inputs)
+    assert result["finding"] == finding
+    assert builtins.recompute(key, inputs, result)["ok"]
+    local = _standalone(tmp_path, name, inputs, 0 if finding == YES else 3)
+    assert local["backend"] == "standalone" and local["finding"] == finding
+    assert local["Falsification"][0]["code"] == result["metrics"]["code"]
+    assert {e["metric"]: e["value"] for e in local["Evidence"]} == {
+        k: v for k, v in result["metrics"].items() if k != "code"
+    }
+    return result["metrics"]
+
+
+@pytest.mark.parametrize("x,unit", [(1.3, "mm"), (1300., "um")])
+@pytest.mark.parametrize("basis,count", [("number", 1), ("volume", 3)])
+def test_monodisperse_spray_preserves_input_at_zero_tolerance(tmp_path, x, unit, basis, count):
+    inputs = dict(diameters=[x] * count, weights=[1] * count, basis=basis,
+                  diameter_unit=unit, reported_d32=x, atol=0)
+    metrics = _check_both(tmp_path, "spray-spectrum-audit", SPRAY, inputs, YES)
+    assert metrics["d32"] == x and metrics["moment_error"] == 0
+    assert metrics["d32_m"] == .0013
+
+
+@pytest.mark.parametrize("c", [0, 2**52, -(2**52)])
+def test_sobol_indices_ignore_common_offset(tmp_path, c):
+    inputs = dict(labels=["a", "b"], outputs=[c, c+1, c+1, c+2],
+                  expected_first=[.5, .5], atol=1e-9)
+    m = _check_both(tmp_path, "uq-sensitivity-audit", UQ, inputs, YES)
+    assert m["variance"] == .5
+    for key in ("first", "total"):
+        assert [m[f"{key}_{i}"] for i in range(2)] == [.5, .5]
+
+
+@pytest.mark.parametrize("second", [[0, 1, 2, 3], [1, 2, 0, 3], [1, 0, 2, 3]])
+def test_duplicate_tetrahedron_never_counts_twice(tmp_path, second):
+    inputs = dict(points=[[0, 0, 0], [3, 0, 0], [0, 4, 0], [0, 0, 2]],
+                  cells=[[0, 1, 2, 3], second], length_unit="m",
+                  volume_check=dict(expected_m3=8, atol_m3=0))
+    m = _check_both(tmp_path, "cad-mesh-quality", CAD, inputs, NO)
+    assert m["code"] == "duplicate_element" and m["violations"] == 1
+    assert m.get("volume_m3") != 8
+
+
+@pytest.mark.parametrize("tol", [1, 1e-9])
+@pytest.mark.parametrize("mass", [[[2, 2], [2, 2]], [[2, 1], [0, 2]],
+                                  [[1e6, 0], [0, 1e-6]], [[1e-15, 0], [0, 1e-15]]])
+def test_invalid_mass_is_rejected_before_plan_and_run(tmp_path, mass, tol):
+    from mycevo.arsenal import service
+    from mycevo.arsenal.methods.linalg import cholesky
+
+    inputs = dict(k=[[7, 7], [7, 7]], m=mass, load_n=[0, 14], fixed=[0], atol=tol)
+    with pytest.raises(ValueError, match="^invalid_input$"):
+        cholesky(mass)
+    with pytest.raises(ValueError, match="^invalid_input$"):
+        catalog.validate_inputs(FEM, inputs)
+    for action in ("plan", "run"):
+        response = service.invoke(action, dict(tool_id=FEM, inputs=inputs), workspace=tmp_path)
+        assert response["code"] == "invalid_input"
+    assert not (tmp_path / ".mycevo").exists()
+    assert _standalone(tmp_path, "fem-rigid-mode-audit", inputs, 2)["code"] == "invalid_input"

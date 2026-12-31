@@ -130,6 +130,11 @@ def _page(action: str, rows: list[J], offset: int, limit: int) -> J:
             row = {key: row[key] for key in (
                 "tool_id", "title", "domain", "environment_id", "implementation"
             )}
+            # Bound legacy/unchecked projections, including JSON escape expansion.
+            # Keep the original catalog entry intact for paged describe.
+            if len(compact(row["title"]).encode("utf-8")) > 1024:
+                row["title"] = row["title"].encode("utf-8")[:512].decode("utf-8", errors="ignore")
+                row["title_truncated"] = True
         items.append(row)
         data["next_offset"] = index + 1 if index + 1 < len(rows) else None
         if _size(response) > MAX_RESPONSE:

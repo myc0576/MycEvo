@@ -34,10 +34,6 @@ def residual(name, value, threshold, unit, code, *, inconclusive=False, **metric
                        inconclusive)
 
 
-def dot(x, y):
-    return fsum(a * b for a, b in zip(x, y, strict=True))
-
-
 def require(condition: bool) -> None:
     if not condition:
         raise ValueError("invalid_input")
@@ -48,13 +44,20 @@ def _same(*vectors):
 
 
 def spray(d):
-    diameters = d["diameters"]
-    weights = d["weights"]
-    if d["basis"] == "volume":
-        weights = [w / x**3 for x, w in zip(diameters, weights)]
-    d32 = dot(weights, [x**3 for x in diameters]) / dot(weights, [x**2 for x in diameters])
+    active = [(x, w) for x, w in zip(d["diameters"], d["weights"]) if w]
+    scale = max(x for x, _ in active)
+    if all(x == scale for x, _ in active):
+        d32 = scale
+    else:
+        # Normalize in the reported unit. Volume weights already include x³.
+        bins = [(x / scale, w) for x, w in active]
+        if d["basis"] == "volume":
+            ratio = fsum(w for x, w in bins) / fsum(w / x for x, w in bins)
+        else:
+            ratio = fsum(w * x**3 for x, w in bins) / fsum(w * x**2 for x, w in bins)
+        d32 = scale * ratio
     unit = d["diameter_unit"]
-    m = dict(d32=d32, d32_m=d32 * {"um": 1e-6, "mm": 1e-3, "m": 1}[unit])
+    m = dict(d32=d32, d32_m=d32 / {"um": 1e6, "mm": 1e3, "m": 1}[unit])
     if "phase" in d:
         phase = d["phase"]
         rho, mu = phase["rho_l"], phase["mu_l"]

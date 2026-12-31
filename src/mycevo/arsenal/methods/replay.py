@@ -36,7 +36,8 @@ def _compound_failure(key: str, d: J, m: J) -> bool:
                 (d["claim"] == "unique" and m.get("distance", 0) > 0 and
                  m["projection_gap"] <= d["atol"]))
     if key == "mechanics.cad_mesh_quality":
-        return (m["det_j"] <= 0 or m["code"] == "nonmanifold_face" or
+        cells = {tuple(sorted(cell)) for cell in d["cells"]}
+        return (len(cells) != len(d["cells"]) or m["det_j"] <= 0 or m["code"] == "nonmanifold_face" or
                 ("volume_check" in d and m["volume_error_m3"] > d["volume_check"]["atol_m3"]))
     if key == "mechanics.fem_rigid_mode":
         return (any(v > d["atol"] for k, v in m.items() if k.startswith("rigid_error_")) or
@@ -54,7 +55,7 @@ def reconstruct(key: str, d: J, raw: Observation) -> Observation:
     m = raw.metrics.copy()
     if key == "energy.balance":
         metric, bound, unit = "residual_w", d["atol_w"], "W"
-        value = abs(d["in_w"] - d["out_w"] - d["loss_w"])
+        value = abs(fsum((d["in_w"], -d["out_w"], -d["loss_w"])))
     elif key == "mechanics.force_balance":
         metric, bound, unit = "residual_n", d["atol_n"], "N"
         value = abs(fsum(d["forces_n"]))
