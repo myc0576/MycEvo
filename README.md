@@ -1,138 +1,147 @@
 # MycEvo
 
-**A local external workflow brain for people who work across Codex, Claude Code, Cursor, and other Agents.**
+**English** | [简体中文](README.zh-CN.md) · [Interactive showcase](docs/showcase/index.html) · [Arsenal release notes](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md)
 
-![MycEvo system flow](assets/readme/resevo-technical-architecture.svg)
+MycEvo keeps a local record of how a research method changes across Codex, Claude Code, Cursor and other agents. A run can supply evidence, expose an assumption or disprove a claim. A person decides what to reuse. The deterministic examples need no model or API key.
 
-[简体中文](README.zh-CN.md)
+> **Source-Available Technical Preview** · PaperFrames v0.2.0-rc.1 with Arsenal MVP · [Apache-2.0](LICENSE). Open the showcase file in a browser after downloading the source. GitHub’s file viewer displays HTML as code.
 
-> Release status: **PaperFrames v0.2.0-rc.1**. This Source-Available Technical Preview release candidate is distributed under Apache-2.0. See [Licensing](#licensing).
+## Energy, Power & Mechanical Scientific Arsenal
 
-Agents can finish a task and still lose the method behind it: why a decision was made, which evidence mattered, what failed, which constraints are non-negotiable, and what the next Agent must verify. MycEvo turns those task outcomes into a local, reviewable workflow memory.
-
-It is not another chat UI or Agent runtime. It sits above execution tools and manages:
-
-- candidate workflow improvements;
-- evidence, diffs, decisions, and provenance;
-- human-controlled promotion;
-- reusable handoff context across Agents;
-- local workspace state that remains inspectable and portable.
-
-## Why MycEvo
+**Does your CFD result converge as you refine the mesh?** Choose a physical claim, run its control and change one input to see what would refute it. The [K-Dense index](https://github.com/K-Dense-AI/scientific-agent-skills/tree/cf1d86a151032053f89089b79f24642240b754cb) informs skill distribution. REA informs the shared tool catalog, bounded responses and replayable evidence. Both are design references.
 
 ```text
-Agent A executes work
-  -> captures evidence and a proposed method change
-  -> MycEvo stores a candidate
-  -> a human reviews the evidence
-  -> a future Agent recalls the accepted context
+14 skills in 6 domains ── python -IS ──► standalone checks
+        │ same controls
+CLI + FastMCP stdio ──► unified service + schema checks ──► 22 tools
+                           ├─ 17 standard-library kernels
+                           └─ 5 isolated BYO-Engine adapters
+Both paths ──► SQLite evidence ──► verification, replay, unknowns and counterexamples
 ```
 
-MycEvo is intentionally model-agnostic. It does not bundle an LLM and the deterministic demo does not require another model API key.
+### Run the controls offline
 
-## What ships in this Technical Preview
+From the source root, use Python 3.10+ with its standard library. All 14 skill folders include independent controls. The wheel provides the service, CLI and stdio server. Download the source for the checkers and bridge fixtures.
 
-| Capability | Entry point | Status |
+```sh
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json
+python -IS skills/cfd-grid-convergence/scripts/check.py --demo bad --json
+```
+
+For refinement ratio 2, values [101, 104, 116] from fine to coarse give order 2 and a fine-grid GCI of 1.2376% (`consistent_on_tests`, exit 0). Change 116 to 100 and the differences reverse sign (`contradicted`, `oscillatory_sequence`, exit 3). A completed service command can exit 0 even on a contradiction. Read the finding.
+
+### Find a claim
+
+Each link gives inputs, assumptions and examples. Run `python -IS scripts/check.py --demo good --json` inside that skill folder. Substitute `bad` for its counterexample. Three additional catalog kernels check power balance, force balance and the adjoint dot product.
+
+| Domain | Check | Skill | Counterexample → code | Optional BYO profile |
+|---|---|---|---|---|
+| Combustion | Element balance | [combustion-balance-audit](skills/combustion-balance-audit/SKILL.md) | H₂O → 1 mol → `element_imbalance` | cantera |
+| Combustion | Ignition delay | [ignition-mechanism-check](skills/ignition-mechanism-check/SKILL.md) | Drop final sample → `peak_censored` | cantera |
+| Thermal systems | Cycle entropy | [thermal-cycle-audit](skills/thermal-cycle-audit/SKILL.md) | Qout 50 → 40, W 50 → 60 → `negative_entropy_generation` | coolprop |
+| Thermal systems | Wall heat flux | [heat-flux-closure](skills/heat-flux-closure/SKILL.md) | Halve right RHS → `flux_nonclosure` | coolprop |
+| Flow & sprays | Grid convergence | [cfd-grid-convergence](skills/cfd-grid-convergence/SKILL.md) | Coarse 116 → 100 → `oscillatory_sequence` | openfoam, openpaso |
+| Flow & sprays | Sauter mean | [spray-spectrum-audit](skills/spray-spectrum-audit/SKILL.md) | Report 15 μm → `moment_mismatch` | pot |
+| Flow & sprays | POD and DMD | [flow-modal-audit](skills/flow-modal-audit/SKILL.md) | Swap first two targets → `snapshot_mismatch` | openpiv |
+| Optical inversion | Weighted adjoint | [tomography-adjoint-audit](skills/tomography-adjoint-audit/SKILL.md) | B → Aᵀ + I → `adjoint_mismatch` | pylops, deepinv |
+| Optical inversion | Noise compatibility | [sparse-view-inversion](skills/sparse-view-inversion/SKILL.md) | b₁ + 1 → `model_incompatible` | deepinv, pylops, mitsuba |
+| CAE & storage | Mesh orientation | [cad-mesh-quality](skills/cad-mesh-quality/SKILL.md) | Swap two nodes → `inverted_element` | cadquery, freecad, gmsh |
+| CAE & storage | Rigid modes | [fem-rigid-mode-audit](skills/fem-rigid-mode-audit/SKILL.md) | Remove support → `unconstrained_mode` | openpaso, dolfinx |
+| CAE & storage | Charge and heat | [battery-electrothermal-audit](skills/battery-electrothermal-audit/SKILL.md) | Reverse ΔSOC → `charge_nonclosure` | pybamm |
+| UQ & falsification | Sensitivity and SI units | [uq-sensitivity-audit](skills/uq-sensitivity-audit/SKILL.md) | Add m and s → `dimension_mismatch` | salib, jacobian |
+| UQ & falsification | Pareto evidence | [solver-pareto-replay](skills/solver-pareto-replay/SKILL.md) | Alter C, retain digest → `evidence_digest_mismatch` | openpaso, tooluniverse |
+
+### Record and replay across agents
+
+In a virtual environment, run these POSIX shell commands from a trusted checkout. Review the plan before running. Keep `.mycevo/arsenal/` private.
+
+```sh
+python -m pip install -e .
+export MYCEVO_WORKSPACE_ROOT="$PWD"
+mycevo arsenal doctor --json
+inputs='{"r":2,"f":[101,104,116]}'
+mycevo arsenal plan fluids.grid_convergence --inputs "$inputs" --json
+result=$(mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json)
+run_id=$(printf '%s' "$result" | python -c 'import json,sys; print(json.load(sys.stdin)["data"]["run_id"])')
+mycevo arsenal verify "$run_id" --json
+mycevo arsenal replay "$run_id" --json
+```
+
+Review **Evidence, Unknowns and Falsification** together. The SQLite ledger stores content-addressed evidence, versioned open questions and references to counterexamples. Matching a replay establishes agreement with frozen inputs. Scientific review stays pending. `MethodReadiness` accounts for scope, evidence, blockers and review. `OwnerMastery` needs human-confirmed personal evidence at L1 (assumptions), L2 (predict failures), L3 (implement and test boundaries) or L4 (derive and test transfer).
+
+Preview the client configuration, then start the dedicated FastMCP stdio service in a separate terminal. Bind the same workspace and pass `data.run_id` to `arsenal_verify` and `arsenal_replay_bundle`. Follow `next_offset` for list, search and doctor pages. The 4096 B budget counts compact UTF-8 JSON before transport framing.
+
+```sh
+mycevo arsenal setup --client codex --dry-run --json
+mycevo-arsenal-mcp --workspace-root .
+```
+
+### Bring your own engine
+
+The 18 environment declarations cover one core and 17 optional profiles. Five engines ran positive and negative controls over both CLI and real FastMCP stdio. The other 12 optional profiles have no live results here. The skill index lists possible pairings. The table below shows the tested adapters.
+
+| Tested engine | Tool ID | Scope |
 |---|---|---|
-| Portable local workspace | `mycevo init` | Shipped and tested |
-| Deterministic candidate-first loop | `mycevo demo` | Shipped and tested |
-| Installation/workspace diagnostics | `mycevo doctor`, `mycevo status` | Shipped and tested |
-| Workspace registration | `mycevo workspace` | Shipped and tested |
-| Recall, intake, closeout, evaluation | legacy source-checkout services | Compatibility only; not part of the wheel contract |
-| Append-only provenance | `mycevo provenance` | Shipped and tested |
-| Codex and Claude Code MCP configuration | `mycevo mcp install ... --dry-run` | Shipped and tested as dry-run configuration |
-| Human decision and canonical promotion | — | Not yet a standalone public contract |
-| Complete handoff, rollback, import, export, delete lifecycle | — | Roadmap; not claimed as shipped |
-| Team collaboration, RBAC, sync, shared canonical state | — | Future Team product; not in this repository |
+| DeepInverse 0.5.0 | `inverse.deepinv_adjoint_verify` | 2×2 adjoint identity and eight projected Landweber steps |
+| Mitsuba 3.9.1 | `inverse.mitsuba_beer_lambert` | Scalar absorption through a slab, 32,768 samples |
+| CoolProp 8.2.0 | `thermo.coolprop_cycle_verify` | Water state round trip and two-reservoir cycle balances |
+| Cantera 3.2.0 | `combustion.cantera_equilibrium_verify` | Methane–air HP equilibrium, element and enthalpy balances |
+| Jacobian 0.23.0 / MCP 2.2.0 | `math.jacobian_cross_check` | Exact 2×2 rank and Gram trace checked alongside SciPy SVD |
 
-The normative status table is [the release contract](docs/release/community-release-contract.md). MycEvo will use the **Community** label only after every required single-user lifecycle row is shipped and tested.
+Install Cantera 3.2.0 in a separate virtual environment. Replace the example path with its absolute interpreter path. Use a native CPython executable and a path without whitespace, including the resolved target. Use only trusted configurations. Check for `ready` and an executable plan before running.
 
-## Five-minute local demo
-
-Requirements: Python 3.10 or newer.
-
-```powershell
-python -m pip install -e .
-
-$workspace = Join-Path $env:TEMP "mycevo-demo"
-$env:MYCEVO_USER_ROOT = Join-Path $env:TEMP "mycevo-demo-user"
-mycevo --root $workspace init --json
-mycevo --root $workspace demo --json
-mycevo --root $workspace doctor --json
+```sh
+export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
+mycevo arsenal doctor --probe --environment-id cantera --json
+inputs='{"temperature_k":300,"pressure_pa":101325,"phi":1,"claimed_k":2225.52,"atol_k":1}'
+mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json
 ```
 
-The demo writes a `pending validation` candidate and explicitly reports `promotion_performed: false`.
+Expect `consistent_on_tests`. Change `claimed_k` to 1500 and repeat the plan and run for `contradicted`. Verify and replay as above using the new receipt’s `data.run_id`. Verification works offline. Replay checks the environment ID, engine, Python and adapter versions, and the interpreter and venv digest. Changing the configuration source alone is allowed. A different binding returns `replay_mismatch`. For multiple engines, point `MYCEVO_ARSENAL_BYO_CONFIG` at a local JSON file as shown in the [release notes](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md). Configure the stdio host before launch too. Engines ship separately. Process isolation provides no OS sandbox. Cleanup cannot guarantee termination of a malicious descendant that clears its environment.
 
-Try the Agent configuration dry-runs:
+For comparison, inspect a discovery-only profile and list the Jacobian profile without probing.
 
-```powershell
-mycevo --root $workspace mcp install codex --dry-run
-mycevo --root $workspace mcp install claude --dry-run
+```sh
+mycevo arsenal doctor --probe --environment-id openfoam --json
+mycevo arsenal doctor --environment-id jacobian --json
 ```
 
-See [the complete demo](docs/getting-started/five-minute-demo.md) and [cross-Agent example](examples/cross-agent-handoff/README.md).
+[Jacobian](bridges/jacobian/README.md), [openPASO](bridges/openpaso/README.md) and [ToolUniverse](bridges/tooluniverse/README.md) provide offline protocol examples. See [setup and trust boundaries](docs/integrations/arsenal/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
-## Product boundary
+## The research workflow
 
-The public single-user product owns local workflow capture, candidates, evidence, provenance, human authority, portable formats, CLI/MCP surfaces, public packs, and security fixes.
+An agent records a proposed method change with inputs, evidence, diffs and provenance. A reviewer checks the candidate. The next agent can inspect the reasoning in a [handoff example](examples/cross-agent-handoff/README.md). For the [PaperFrames preview](docs/releases/v0.2.0-rc.1.md), Docling extracts a paper into an intermediate representation and Typst builds the PDF. Both are optional runtimes. Corpus Factory handles metadata and Shortcraft produces candidate cards for review.
 
-Future paid Team value starts where collaboration complexity starts: members, roles, shared canonical state, review queues, multi-person approvals, synchronization, conflict handling, team audit, and administration.
+After installation, try the [five-minute demo](docs/getting-started/five-minute-demo.md) in a temporary workspace.
 
-MycEvo does not plan to paywall user-data export/deletion, single-user provenance, human promotion authority, security fixes, or compatibility with published formats. See [Community and Team boundary](docs/product/community-team-boundary.md).
-
-## Architecture
-
-MycEvo is local-first and Agent-agnostic:
-
-```mermaid
-flowchart LR
-  A["Codex / Claude Code / Cursor"] --> B["CLI or stdio MCP"]
-  B --> C["MycEvo public engine"]
-  C --> D["Local workspace"]
-  D --> E["Candidate + evidence + provenance"]
-  E --> F["Human decision"]
+```sh
+workspace=$(mktemp -d)
+export MYCEVO_USER_ROOT="$workspace/user"
+mycevo --root "$workspace/project" init --json
+mycevo --root "$workspace/project" demo --json
+mycevo --root "$workspace/project" doctor --json
+mycevo --root "$workspace/project" mcp install claude --dry-run
 ```
 
-## Relationship to other tools
+Expect `pending validation` and `promotion_performed: false`. `mycevo status`, `workspace` and `provenance` cover diagnostics, registration and append-only history. L0 uses portable files and commands. L1 covers tested adapter paths such as configuration previews. Native L2 capture remains a roadmap item.
 
-- Agent runtimes execute tasks; MycEvo preserves and governs reusable methods.
-- Dify, n8n, and Flowise compose applications or automations; MycEvo records why a workflow should change and whether evidence supports that change.
-- Langfuse and LangSmith trace model/application runs; MycEvo also governs non-LLM artifacts, decisions, workflow candidates, and cross-Agent handoff.
+The [release contract](docs/release/community-release-contract.md) reserves **Community** for a complete single-user lifecycle. Inspection, rollback, migration and deletion are partial. Stable human decisions, canonical promotion, handoff packages and state export are outstanding. Legacy recall, intake, closeout and evaluation paths remain checkout compatibility features. Shared state, roles and sync belong to the [future Team scope](docs/product/community-team-boundary.md).
 
-## Capture levels
+## Development and verification
 
-- **L0 portable:** file and command protocol usable by any Agent.
-- **L1 verified adapter:** tested configuration or MCP integration.
-- **L2 native capture:** richer tool-specific event capture; roadmap unless explicitly proven.
-
-Documentation must not describe an L0/L1 path as full native capture.
-
-## Development
-
-```powershell
-python -m pip install -e .
-$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
-python -m pytest -q
+```sh
+python -m pip install pytest
+python -m pytest -q -ra -p no:cacheprovider
+python scripts/validate_arsenal_skills.py --json
+python scripts/public_release.py audit
+python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
-The current verified local baseline is 50 passing tests on Windows. GitHub Actions defines Windows/Ubuntu, Python 3.10–3.12, editable/wheel coverage.
+On macOS arm64 with Python 3.12.14, all 416 public files matched. The source, export and offline wheel environments each recorded 997 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed. Five engines passed 20 control runs, 30 verifications and 30 replays. Windows, cross-hardware reproducibility, live client installs, other solvers and configured Docling/Typst remain unverified. Independent blind review and formal legal approval are pending for this integration.
 
 ## Licensing
 
-The intended model is **source-available**, not OSI open source.
+[LICENSE](LICENSE) and [NOTICE](NOTICE) cover this Apache-2.0 distribution. See the [FAQ](LICENSING_FAQ.md), [commercial guide](COMMERCIAL-LICENSE.md) and [license provenance](docs/release/license-provenance.md). The historical candidate license is a separate review artifact.
 
-MycEvo is licensed under [Apache-2.0](LICENSE). Third-party dependencies and assets retain their original licenses; see [NOTICE](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md).
-
-No pricing is defined in this repository. See:
-
-- [Licensing FAQ](LICENSING_FAQ.md)
-- [Commercial licensing guide](COMMERCIAL-LICENSE.md)
-- [License provenance and approval gate](docs/release/license-provenance.md)
-
-## Contributing
-
-Issues, design feedback, reproducibility reports, adapter proposals, and non-substantive documentation corrections are welcome during the preview. Substantive code contributions remain blocked until the contributor-license process is approved. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Security and privacy
-
-Do not submit private prompts, task traces, credentials, unpublished research, raw data, databases, or absolute user paths. See [SECURITY.md](SECURITY.md) and the [public file manifest](docs/release/public-file-manifest.yaml).
+[Contributions](CONTRIBUTING.md) during preview include reproducibility reports, adapter proposals and minor documentation corrections. Substantive code awaits the contributor process. Follow [security guidance](SECURITY.md) and the [public manifest](docs/release/public-file-manifest.yaml). Keep prompts, raw data, credentials, private paths, unpublished work and local ledgers out of reports.

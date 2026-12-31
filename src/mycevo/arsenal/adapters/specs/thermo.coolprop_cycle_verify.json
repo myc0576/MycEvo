@@ -1,0 +1,316 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "thermo.coolprop_cycle_verify",
+  "version": "1.0.0",
+  "title": "CoolProp state and cyclic first and second laws",
+  "domain": "thermo-heat",
+  "problem": "Does the claim pass CoolProp state and cyclic first and second laws?",
+  "scope": "Single phase checkpoint (P,T) to (H,S) to (P,H) to (T,S). Two heat reservoirs, signed heat in and work out in J/kg. Replay uses rtol=1e-10, atol=1e-9 on measurements and exact decisions.",
+  "limitations": [
+    "Independent cycle totals, no path model. Require state errors <= 1e-5 K and 1e-4 J/kg/K, balance <= 1e-6 J/kg, entropy generation >= -1e-9 J/kg/K. Optional claimed enthalpy tolerance 0.1 J/kg."
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "fluid": {
+        "enum": [
+          "Water",
+          "Air"
+        ]
+      },
+      "pressure_pa": {
+        "type": "number",
+        "minimum": 50000,
+        "maximum": 2000000
+      },
+      "temperature_k": {
+        "type": "number",
+        "minimum": 280,
+        "maximum": 900
+      },
+      "heat_j_kg": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "reservoir_k": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 100,
+          "maximum": 3000
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "work_j_kg": {
+        "type": "number",
+        "minimum": -1000000,
+        "maximum": 1000000
+      },
+      "claimed_h_j_kg": {
+        "type": "number",
+        "minimum": -100000000,
+        "maximum": 100000000
+      }
+    },
+    "required": [
+      "fluid",
+      "pressure_pa",
+      "temperature_k",
+      "heat_j_kg",
+      "reservoir_k",
+      "work_j_kg"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted"
+        ]
+      },
+      "summary": {
+        "type": "string"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "const": "violations"
+          },
+          "operator": {
+            "const": "le"
+          },
+          "threshold": {
+            "const": 0
+          },
+          "unit": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "measurements": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "$ref": "#/$defs/raw"
+          },
+          "positive": {
+            "$ref": "#/$defs/raw"
+          },
+          "negative": {
+            "$ref": "#/$defs/raw"
+          }
+        },
+        "required": [
+          "actual",
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              },
+              "metric_value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "metric_value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "const": []
+      }
+    },
+    "required": [
+      "finding",
+      "summary",
+      "metrics",
+      "criterion",
+      "measurements",
+      "controls",
+      "witness",
+      "unknowns"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "raw": {
+        "type": "object",
+        "properties": {
+          "h_j_kg": {
+            "type": "number"
+          },
+          "s_j_kg_k": {
+            "type": "number"
+          },
+          "recovered_k": {
+            "type": "number"
+          },
+          "recovered_s": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "h_j_kg",
+          "s_j_kg_k",
+          "recovered_k",
+          "recovered_s"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "fluid": "Water",
+        "pressure_pa": 101325,
+        "temperature_k": 300,
+        "heat_j_kg": [
+          1000,
+          -600
+        ],
+        "reservoir_k": [
+          600,
+          300
+        ],
+        "work_j_kg": 400
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "fluid": "Water",
+        "pressure_pa": 101325,
+        "temperature_k": 300,
+        "heat_j_kg": [
+          1000,
+          -400
+        ],
+        "reservoir_k": [
+          600,
+          300
+        ],
+        "work_j_kg": 600
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "coolprop",
+  "side_effects": [
+    "read_workspace",
+    "write_workspace",
+    "spawn_process"
+  ],
+  "implementation": "byo_adapter"
+}

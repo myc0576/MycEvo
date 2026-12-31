@@ -1,0 +1,18 @@
+{
+  "capacity_ah": 2,
+  "current_a": [
+    2
+  ],
+  "duration_s": [
+    360
+  ],
+  "resistance_ohm": 0.05,
+  "heat_capacity_j_k": 100,
+  "cooling_w": [
+    0
+  ],
+  "delta_soc": -0.1,
+  "delta_k": 0.72,
+  "atol_c": 1e-08,
+  "atol_j": 1e-08
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "jacobian",
+  "profile": "byo",
+  "engine": "Jacobian",
+  "probe_kind": "external_profile",
+  "target": "jacobian",
+  "version_spec": "",
+  "capabilities": [
+    "math-catalog",
+    "math.jacobian_cross_check"
+  ],
+  "limitations": [
+    "Isolated execution requires Jacobian~=0.23.0.",
+    "Requires mcp==2.2.0 in this venv. Descending singular values, absolute error <= 1e-8. Rank must match exactly."
+  ]
+}

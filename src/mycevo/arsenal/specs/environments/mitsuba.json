@@ -1,0 +1,17 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "mitsuba",
+  "profile": "byo",
+  "engine": "Mitsuba",
+  "probe_kind": "distribution",
+  "target": "mitsuba",
+  "version_spec": "",
+  "capabilities": [
+    "forward-rendering",
+    "inverse.mitsuba_beer_lambert"
+  ],
+  "limitations": [
+    "Isolated execution requires Mitsuba>=3.9,<4.",
+    "Absolute MC and claimed transmission errors against exp(-tau) must each be <= atol. Sampling uncertainty limits small tolerances."
+  ]
+}

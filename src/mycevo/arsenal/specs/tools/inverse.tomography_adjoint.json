@@ -1,0 +1,198 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "inverse.tomography_adjoint",
+  "version": "1.0.0",
+  "title": "Tomography adjoint and null space",
+  "domain": "inverse-optics",
+  "problem": "Are weighted adjoints consistent and is a uniqueness claim contradicted?",
+  "scope": "Real matrices, positive diagonal weights, seeded probes and nonnegative fields. Optional BYO PyLops or DeepInverse.",
+  "limitations": [
+    "Finite probes and a numerical rank threshold cannot establish uniqueness under other priors."
+  ],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "adjoint": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "domain_weights": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "range_weights": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "claim": {"enum": ["adjoint", "unique"]},
+      "atol": {"type": "number", "minimum": 0}
+    },
+    "required": ["a", "adjoint", "domain_weights", "range_weights", "claim", "atol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "dot_error": {"type": "number"},
+          "rank": {"type": "number"},
+          "rank_threshold": {"type": "number"},
+          "projection_gap": {"type": "number"},
+          "distance": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false,
+        "patternProperties": {"^(singular_value|plus|minus)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "adjoint": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "domain_weights": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "range_weights": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "claim": {"enum": ["adjoint", "unique"]},
+          "atol": {"type": "number", "minimum": 0}
+        },
+        "required": ["a", "adjoint", "domain_weights", "range_weights", "claim", "atol"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "a": [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1]],
+        "adjoint": [[1, 0, 1, 0], [1, 0, 0, 1], [0, 1, 1, 0], [0, 1, 0, 1]],
+        "domain_weights": [1, 1, 1, 1],
+        "range_weights": [1, 1, 1, 1],
+        "claim": "adjoint",
+        "atol": 1e-09
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "a": [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1]],
+        "adjoint": [[2, 0, 1, 0], [1, 1, 0, 1], [0, 1, 2, 0], [0, 1, 0, 2]],
+        "domain_weights": [1, 1, 1, 1],
+        "range_weights": [1, 1, 1, 1],
+        "claim": "adjoint",
+        "atol": 1e-09
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

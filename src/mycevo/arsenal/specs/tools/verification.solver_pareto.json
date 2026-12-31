@@ -1,0 +1,294 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "verification.solver_pareto",
+  "version": "1.0.0",
+  "title": "Solver Pareto replay",
+  "domain": "uq-verification",
+  "problem": "Does the frozen evidence support the reported front and any universal winner?",
+  "scope": "Minimize error, wall seconds and peak RSS bytes. SHA-256 covers compact sorted label-to-objectives JSON. Optional BYO openPASO or ToolUniverse.",
+  "limitations": ["Timing noise, memory coverage and independent reference quality remain open."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "runs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$(?![\\s\\S])"},
+            "objectives": {
+              "type": "array",
+              "items": {"type": "number", "minimum": 0},
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "problem": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "reference": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "hardware": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "budget": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "tolerance": {"type": "number", "minimum": 0},
+            "units": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "status": {"enum": ["ok", "failed"]}
+          },
+          "required": [
+            "label",
+            "objectives",
+            "problem",
+            "reference",
+            "hardware",
+            "budget",
+            "tolerance",
+            "units",
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        "minItems": 2,
+        "maxItems": 32
+      },
+      "digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$(?![\\s\\S])"},
+      "claimed_front": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "minItems": 1,
+        "maxItems": 32,
+        "uniqueItems": true
+      },
+      "winner": {"type": "string", "minLength": 1, "pattern": "\\S"}
+    },
+    "required": ["runs", "digest", "claimed_front"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "front": {"type": "string"},
+          "dominance_pairs": {"type": "string"},
+          "counterexample": {"type": "string"},
+          "run_count": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$(?![\\s\\S])"},
+                "objectives": {
+                  "type": "array",
+                  "items": {"type": "number", "minimum": 0},
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "problem": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                "reference": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                "hardware": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                "budget": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                "tolerance": {"type": "number", "minimum": 0},
+                "units": {"type": "string", "minLength": 1, "pattern": "\\S"},
+                "status": {"enum": ["ok", "failed"]}
+              },
+              "required": [
+                "label",
+                "objectives",
+                "problem",
+                "reference",
+                "hardware",
+                "budget",
+                "tolerance",
+                "units",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 32
+          },
+          "digest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$(?![\\s\\S])"},
+          "claimed_front": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true
+          },
+          "winner": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["runs", "digest", "claimed_front"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "runs": [
+          {
+            "label": "A",
+            "objectives": [1, 5, 2],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          },
+          {
+            "label": "B",
+            "objectives": [2, 3, 2],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          },
+          {
+            "label": "C",
+            "objectives": [3, 6, 4],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          }
+        ],
+        "digest": "sha256:e32daea25b6f1b1c009f8db961592b700fc874fad61db0fcc9e4ac79da6bc78c",
+        "claimed_front": ["A", "B"]
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "runs": [
+          {
+            "label": "A",
+            "objectives": [1, 5, 2],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          },
+          {
+            "label": "B",
+            "objectives": [2, 3, 2],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          },
+          {
+            "label": "C",
+            "objectives": [0, 1, 1],
+            "problem": "demo",
+            "reference": "analytic",
+            "hardware": "cpu",
+            "budget": "1 thread",
+            "tolerance": 0.01,
+            "units": "error,s,bytes",
+            "status": "ok"
+          }
+        ],
+        "digest": "sha256:e32daea25b6f1b1c009f8db961592b700fc874fad61db0fcc9e4ac79da6bc78c",
+        "claimed_front": ["A", "B"]
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

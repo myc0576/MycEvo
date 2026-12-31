@@ -1,0 +1,203 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "fluids.spray_spectrum",
+  "version": "1.0.0",
+  "title": "Spray spectrum audit",
+  "domain": "fluids",
+  "problem": "Does the reported Sauter mean match the binned spectrum?",
+  "scope": "Reported D32 and tolerance use diameter_unit. Optional SI phase scales and BYO POT.",
+  "limitations": ["Truncation, depth of field and missing small droplets bias the moments."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "diameters": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "weights": {
+        "type": "array",
+        "items": {"type": "number", "minimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "basis": {"enum": ["number", "volume"]},
+      "diameter_unit": {"enum": ["m", "mm", "um"]},
+      "reported_d32": {"type": "number", "exclusiveMinimum": 0},
+      "atol": {"type": "number", "minimum": 0},
+      "phase": {
+        "type": "object",
+        "properties": {
+          "rho_g": {"type": "number", "exclusiveMinimum": 0},
+          "rho_l": {"type": "number", "exclusiveMinimum": 0},
+          "mu_l": {"type": "number", "exclusiveMinimum": 0},
+          "sigma_n_m": {"type": "number", "exclusiveMinimum": 0},
+          "relative_m_s": {"type": "number", "minimum": 0},
+          "liquid_m_s": {"type": "number", "minimum": 0},
+          "length_m": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "required": ["rho_g", "rho_l", "mu_l", "sigma_n_m", "relative_m_s", "liquid_m_s", "length_m"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["diameters", "weights", "basis", "diameter_unit", "reported_d32", "atol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "moment_error": {"type": "number"},
+          "d32": {"type": "number"},
+          "d32_m": {"type": "number"},
+          "we_g": {"type": "number"},
+          "oh_l": {"type": "number"},
+          "re_l": {"type": "number"}
+        },
+        "required": ["code", "moment_error"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "moment_error"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "diameters": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "weights": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "basis": {"enum": ["number", "volume"]},
+          "diameter_unit": {"enum": ["m", "mm", "um"]},
+          "reported_d32": {"type": "number", "exclusiveMinimum": 0},
+          "atol": {"type": "number", "minimum": 0},
+          "phase": {
+            "type": "object",
+            "properties": {
+              "rho_g": {"type": "number", "exclusiveMinimum": 0},
+              "rho_l": {"type": "number", "exclusiveMinimum": 0},
+              "mu_l": {"type": "number", "exclusiveMinimum": 0},
+              "sigma_n_m": {"type": "number", "exclusiveMinimum": 0},
+              "relative_m_s": {"type": "number", "minimum": 0},
+              "liquid_m_s": {"type": "number", "minimum": 0},
+              "length_m": {"type": "number", "exclusiveMinimum": 0}
+            },
+            "required": ["rho_g", "rho_l", "mu_l", "sigma_n_m", "relative_m_s", "liquid_m_s", "length_m"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["diameters", "weights", "basis", "diameter_unit", "reported_d32", "atol"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "diameters": [10, 20],
+        "weights": [1, 1],
+        "basis": "number",
+        "diameter_unit": "um",
+        "reported_d32": 18,
+        "atol": 1e-08
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "diameters": [10, 20],
+        "weights": [1, 1],
+        "basis": "number",
+        "diameter_unit": "um",
+        "reported_d32": 15,
+        "atol": 1e-08
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

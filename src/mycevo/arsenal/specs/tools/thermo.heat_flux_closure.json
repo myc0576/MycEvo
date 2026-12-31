@@ -1,0 +1,166 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "thermo.heat_flux_closure",
+  "version": "1.0.0",
+  "title": "Heat flux closure",
+  "domain": "thermodynamics",
+  "problem": "Do cell-face flux differences match integrated sources?",
+  "scope": "Steady 1D uniform cells with half-cell boundary resistances and constant conductivity. Optional BYO CoolProp.",
+  "limitations": ["Contact resistance and multidimensional transport are excluded."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "k_w_m_k": {"type": "number", "exclusiveMinimum": 0},
+      "length_m": {"type": "number", "exclusiveMinimum": 0},
+      "left_k": {"type": "number", "exclusiveMinimum": 0},
+      "right_k": {"type": "number", "exclusiveMinimum": 0},
+      "centers_k": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "source_w_m3": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "atol_w_m2": {"type": "number", "minimum": 0}
+    },
+    "required": ["k_w_m_k", "length_m", "left_k", "right_k", "centers_k", "source_w_m3", "atol_w_m2"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "max_residual_w_m2": {"type": "number"},
+          "global_w_m2": {"type": "number"}
+        },
+        "required": ["code", "max_residual_w_m2"],
+        "additionalProperties": false,
+        "patternProperties": {"^(face_w_m2|local_w_m2)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "max_residual_w_m2"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "k_w_m_k": {"type": "number", "exclusiveMinimum": 0},
+          "length_m": {"type": "number", "exclusiveMinimum": 0},
+          "left_k": {"type": "number", "exclusiveMinimum": 0},
+          "right_k": {"type": "number", "exclusiveMinimum": 0},
+          "centers_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "source_w_m3": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "atol_w_m2": {"type": "number", "minimum": 0}
+        },
+        "required": ["k_w_m_k", "length_m", "left_k", "right_k", "centers_k", "source_w_m3", "atol_w_m2"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "k_w_m_k": 1,
+        "length_m": 1,
+        "left_k": 400,
+        "right_k": 300,
+        "centers_k": [375, 325],
+        "source_w_m3": [0, 0],
+        "atol_w_m2": 1e-08
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "k_w_m_k": 1,
+        "length_m": 1,
+        "left_k": 400,
+        "right_k": 300,
+        "centers_k": [337.5, 212.5],
+        "source_w_m3": [0, 0],
+        "atol_w_m2": 1e-08
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

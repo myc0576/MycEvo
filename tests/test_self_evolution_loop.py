@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).absolute().parents[1] / "scripts"))
 
+import _harness_common as common
 import self_evolution_loop as loop
 
 
@@ -46,6 +47,13 @@ def isolated_harness(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         encoding="utf-8",
     )
     monkeypatch.setattr(loop, "ROOT", root)
+    # Imported ledger and snapshot helpers resolve globals in their defining module.
+    monkeypatch.setattr(common, "ROOT", root)
+    monkeypatch.setattr(common, "REGISTRY_DIR", registry)
+    monkeypatch.setattr(common, "RUNS_DIR", runs)
+    monkeypatch.setattr(common, "REPORTS_DIR", root / "reports")
+    monkeypatch.setattr(common, "STATE_DIR", root / "state")
+    monkeypatch.setattr(common, "SNAPSHOTS_DIR", root / "state/snapshots")
     monkeypatch.setattr(loop, "RUNS_DIR", runs)
     monkeypatch.setattr(loop, "REUSABLE_KNOWLEDGE_ROOT", knowledge)
     monkeypatch.setattr(loop, "REUSABLE_PROMPTS_ROOT", prompts)
@@ -114,6 +122,9 @@ def test_apply_candidates_dedupes_and_keeps_candidate_first(isolated_harness: Pa
     result = loop.execute_run(intake, apply=True, run_validators=False)
     assert result["ok"] is True
     assert result["written"]
+    state = isolated_harness / "ResearchLoop/state"
+    assert (state / "evolution_ledger.jsonl").is_file()
+    assert (state / "snapshots" / result["run_id"] / "rollback_manifest.json").is_file()
     knowledge = loop.read_yaml(loop.REGISTRY_FILES["knowledge"])["knowledge"]
     assets = loop.read_yaml(loop.REGISTRY_FILES["research_assets"])["research_assets"]
     decisions = loop.read_yaml(loop.REGISTRY_FILES["decisions"])["decisions"]

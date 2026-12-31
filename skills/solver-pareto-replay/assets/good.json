@@ -1,0 +1,54 @@
+{
+  "runs": [
+    {
+      "label": "A",
+      "objectives": [
+        1,
+        5,
+        2
+      ],
+      "problem": "demo",
+      "reference": "analytic",
+      "hardware": "cpu",
+      "budget": "1 thread",
+      "tolerance": 0.01,
+      "units": "error,s,bytes",
+      "status": "ok"
+    },
+    {
+      "label": "B",
+      "objectives": [
+        2,
+        3,
+        2
+      ],
+      "problem": "demo",
+      "reference": "analytic",
+      "hardware": "cpu",
+      "budget": "1 thread",
+      "tolerance": 0.01,
+      "units": "error,s,bytes",
+      "status": "ok"
+    },
+    {
+      "label": "C",
+      "objectives": [
+        3,
+        6,
+        4
+      ],
+      "problem": "demo",
+      "reference": "analytic",
+      "hardware": "cpu",
+      "budget": "1 thread",
+      "tolerance": 0.01,
+      "units": "error,s,bytes",
+      "status": "ok"
+    }
+  ],
+  "digest": "sha256:e32daea25b6f1b1c009f8db961592b700fc874fad61db0fcc9e4ac79da6bc78c",
+  "claimed_front": [
+    "A",
+    "B"
+  ]
+}

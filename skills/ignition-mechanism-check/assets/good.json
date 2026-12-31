@@ -1,0 +1,15 @@
+{
+  "time_ms": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "temperature_k": [
+    300,
+    301,
+    311,
+    312
+  ],
+  "constraint": "pressure"
+}

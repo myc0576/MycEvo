@@ -6,7 +6,7 @@ title: Minimal visual-to-editable flowchart route example
 source_project: researchloop
 status: pending validation
 figure_type: visual_to_editable_workflow_example
-visual_ref_dir: G:\BaiduSyncdisk\ResearchLoop\examples\visual_to_editable_minimal
+visual_ref_dir: .
 claim_id: visual_to_editable_example_no_scientific_claim
 paper_id: ''
 updated_at: 2026-07-07

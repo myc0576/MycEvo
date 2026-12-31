@@ -1,0 +1,197 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "thermo.cycle_audit",
+  "version": "1.0.0",
+  "title": "Cycle audit",
+  "domain": "thermodynamics",
+  "problem": "Do heat and work close with nonnegative entropy production?",
+  "scope": "Signed heat into cycle and work out, kJ per kg. Optional closed component states in flow order with one reference from BYO CoolProp.",
+  "limitations": ["Effective reservoir temperatures and omitted flows limit the balance."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "heat_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "reservoir_k": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "work_kj_kg": {"type": "number"},
+      "mode": {"enum": ["engine", "refrigerator"]},
+      "atol_kj_kg": {"type": "number", "minimum": 0},
+      "atol_kj_kg_k": {"type": "number", "minimum": 0},
+      "components": {
+        "type": "object",
+        "properties": {
+          "h_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "s_kj_kg_k": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "flow_ratio": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "work_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+        },
+        "required": ["h_kj_kg", "s_kj_kg_k", "flow_ratio", "work_kj_kg"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["heat_kj_kg", "reservoir_k", "work_kj_kg", "mode", "atol_kj_kg", "atol_kj_kg_k"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "energy_kj_kg": {"type": "number"},
+          "entropy_kj_kg_k": {"type": "number"},
+          "efficiency": {"type": "number"},
+          "cop": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false,
+        "patternProperties": {"^(component_energy|component_entropy)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "heat_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "reservoir_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "work_kj_kg": {"type": "number"},
+          "mode": {"enum": ["engine", "refrigerator"]},
+          "atol_kj_kg": {"type": "number", "minimum": 0},
+          "atol_kj_kg_k": {"type": "number", "minimum": 0},
+          "components": {
+            "type": "object",
+            "properties": {
+              "h_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+              "s_kj_kg_k": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+              "flow_ratio": {
+                "type": "array",
+                "items": {"type": "number", "exclusiveMinimum": 0},
+                "minItems": 1,
+                "maxItems": 64
+              },
+              "work_kj_kg": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+            },
+            "required": ["h_kj_kg", "s_kj_kg_k", "flow_ratio", "work_kj_kg"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["heat_kj_kg", "reservoir_k", "work_kj_kg", "mode", "atol_kj_kg", "atol_kj_kg_k"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "heat_kj_kg": [100, -50],
+        "reservoir_k": [600, 300],
+        "work_kj_kg": 50,
+        "mode": "engine",
+        "atol_kj_kg": 1e-10,
+        "atol_kj_kg_k": 1e-10
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "heat_kj_kg": [100, -40],
+        "reservoir_k": [600, 300],
+        "work_kj_kg": 60,
+        "mode": "engine",
+        "atol_kj_kg": 1e-10,
+        "atol_kj_kg_k": 1e-10
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

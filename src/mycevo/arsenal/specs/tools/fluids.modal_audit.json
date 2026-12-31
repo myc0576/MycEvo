@@ -1,0 +1,186 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "fluids.modal_audit",
+  "version": "1.0.0",
+  "title": "Weighted POD and DMD",
+  "domain": "fluids",
+  "problem": "Are paired two-component snapshots compatible with one linear evolution?",
+  "scope": "Equal time steps. Rows are snapshots, area weights act on columns. Fit centered valid training pairs and reserve the last valid pair. Optional BYO OpenPIV.",
+  "limitations": ["Sampling aliasing and unobserved spatial dynamics remain unresolved."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "time_s": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 64},
+      "snapshots": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "minItems": 3,
+        "maxItems": 64
+      },
+      "targets": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+        "minItems": 3,
+        "maxItems": 64
+      },
+      "area_weights": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "valid": {"type": "array", "items": {"enum": [0, 1]}, "minItems": 3, "maxItems": 64},
+      "atol": {"type": "number", "minimum": 0}
+    },
+    "required": ["time_s", "snapshots", "targets", "area_weights", "valid", "atol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "max_error": {"type": "number"},
+          "orthogonality": {"type": "number"},
+          "prediction_error": {"type": "number"},
+          "fit_error": {"type": "number"},
+          "masked_fraction": {"type": "number"},
+          "rank": {"type": "number"}
+        },
+        "required": ["code", "max_error"],
+        "additionalProperties": false,
+        "patternProperties": {"^(energy_fraction|eigen_real|eigen_imag)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "max_error"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "time_s": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 64},
+          "snapshots": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "minItems": 3,
+            "maxItems": 64
+          },
+          "targets": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+            "minItems": 3,
+            "maxItems": 64
+          },
+          "area_weights": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "valid": {"type": "array", "items": {"enum": [0, 1]}, "minItems": 3, "maxItems": 64},
+          "atol": {"type": "number", "minimum": 0}
+        },
+        "required": ["time_s", "snapshots", "targets", "area_weights", "valid", "atol"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "time_s": [0, 1, 2, 3],
+        "snapshots": [[1, 0], [0, 1], [-1, 0], [0, -1]],
+        "targets": [[0, 1], [-1, 0], [0, -1], [1, 0]],
+        "area_weights": [1, 1],
+        "valid": [1, 1, 1, 1],
+        "atol": 1e-09
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "time_s": [0, 1, 2, 3],
+        "snapshots": [[1, 0], [0, 1], [-1, 0], [0, -1]],
+        "targets": [[-1, 0], [0, 1], [0, -1], [1, 0]],
+        "area_weights": [1, 1],
+        "valid": [1, 1, 1, 1],
+        "atol": 1e-09
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "deepinv",
+  "profile": "byo",
+  "engine": "DeepInverse",
+  "probe_kind": "distribution",
+  "target": "deepinv",
+  "version_spec": "",
+  "capabilities": [
+    "inverse-imaging",
+    "inverse.deepinv_adjoint_verify"
+  ],
+  "limitations": [
+    "Isolated execution requires DeepInverse~=0.5.0.",
+    "A single probe cannot certify an adjoint. Require dot error <= atol, residual decrease, nonnegative solution and FP64 host agreement."
+  ]
+}

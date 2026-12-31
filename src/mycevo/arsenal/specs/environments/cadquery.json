@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "cadquery",
+  "profile": "byo",
+  "engine": "CadQuery",
+  "probe_kind": "distribution",
+  "target": "cadquery",
+  "version_spec": "",
+  "capabilities": [
+    "parametric-cad"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

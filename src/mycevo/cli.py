@@ -115,6 +115,7 @@ for _name, _help in {
     "evolve": "Propose, apply, or request promotion of a workflow change.",
     "provenance": "Record append-only run provenance.",
     "mcp": "Serve, test, install, inspect, or uninstall stdio MCP.",
+    "arsenal": "Discover, plan, run and verify offline diagnostics.",
     "migrate": "Preview or apply a safe Resevo metadata migration.",
     "plugin": "Inspect and plan external plugins; execution is never implicit.",
 }.items():
@@ -149,7 +150,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--engine-root", default=os.environ.get("MYCEVO_ENGINE_ROOT"))
     parser.add_argument(
         "command",
-        choices=sorted({"init", "demo", "doctor", "status", "workspace", "recall", "intake", "closeout", "evaluate", "evolve", "mcp", "migrate", "provenance", "plugin", *LEGACY_COMMANDS}),
+        choices=sorted({"init", "demo", "doctor", "status", "workspace", "recall", "intake", "closeout", "evaluate", "evolve", "mcp", "migrate", "provenance", "plugin", "arsenal", *LEGACY_COMMANDS}),
     )
     parser.add_argument("args", nargs=argparse.REMAINDER)
     return parser
@@ -160,6 +161,10 @@ def _subparser(description: str) -> argparse.ArgumentParser:
 
 
 def dispatch(command: str, args: list[str], paths) -> int:
+    if command == "arsenal":
+        from .arsenal.cli import main as arsenal_main
+
+        return arsenal_main(args, workspace=paths.workspace)
     if command == "init":
         parser = _subparser("Initialize user and workspace-local MycEvo state")
         parser.add_argument("--json", action="store_true")

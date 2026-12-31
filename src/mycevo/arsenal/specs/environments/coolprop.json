@@ -1,0 +1,17 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "coolprop",
+  "profile": "byo",
+  "engine": "CoolProp",
+  "probe_kind": "distribution",
+  "target": "CoolProp",
+  "version_spec": "",
+  "capabilities": [
+    "fluid-properties",
+    "thermo.coolprop_cycle_verify"
+  ],
+  "limitations": [
+    "Isolated execution requires CoolProp>=7,<9.",
+    "Independent cycle totals, no path model. Require state errors <= 1e-5 K and 1e-4 J/kg/K, balance <= 1e-6 J/kg, entropy generation >= -1e-9 J/kg/K."
+  ]
+}

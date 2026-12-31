@@ -1,0 +1,207 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "uq.sensitivity_audit",
+  "version": "1.0.0",
+  "title": "Exact discrete sensitivity",
+  "domain": "uq-verification",
+  "problem": "Do labelled Sobol and Morris effects agree with the declared first-order indices?",
+  "scope": "Lexicographic full factorial outputs on independent equiprobable binary inputs. Optional SI additive terms and BYO SALib or Jacobian.",
+  "limitations": ["Correlated inputs, extrapolation and sample confidence intervals require other models."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "labels": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1, "pattern": "\\S", "maxLength": 64},
+        "minItems": 1,
+        "maxItems": 6,
+        "uniqueItems": true
+      },
+      "outputs": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 64},
+      "expected_first": {
+        "type": "array",
+        "items": {"type": "number", "minimum": 0, "maximum": 1},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "atol": {"type": "number", "minimum": 0},
+      "terms": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "items": {"type": "integer", "minimum": -32, "maximum": 32},
+              "minItems": 7,
+              "maxItems": 7
+            },
+            "scale": {"type": "number", "exclusiveMinimum": 0},
+            "values": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+          },
+          "required": ["dimensions", "scale", "values"],
+          "additionalProperties": false
+        },
+        "minItems": 2,
+        "maxItems": 6
+      }
+    },
+    "required": ["labels", "outputs", "expected_first", "atol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "variance": {"type": "number"},
+          "max_error": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false,
+        "patternProperties": {"^(first|total|mu_star|sigma)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "labels": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1, "pattern": "\\S", "maxLength": 64},
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "outputs": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 64},
+          "expected_first": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0, "maximum": 1},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "atol": {"type": "number", "minimum": 0},
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "dimensions": {
+                  "type": "array",
+                  "items": {"type": "integer", "minimum": -32, "maximum": 32},
+                  "minItems": 7,
+                  "maxItems": 7
+                },
+                "scale": {"type": "number", "exclusiveMinimum": 0},
+                "values": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+              },
+              "required": ["dimensions", "scale", "values"],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 6
+          }
+        },
+        "required": ["labels", "outputs", "expected_first", "atol"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "labels": ["x", "z"],
+        "outputs": [0, 2, 1, 3],
+        "expected_first": [0.2, 0.8],
+        "atol": 1e-09
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "labels": ["x", "z"],
+        "outputs": [0, 1, 2, 3],
+        "expected_first": [0.2, 0.8],
+        "atol": 1e-09
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

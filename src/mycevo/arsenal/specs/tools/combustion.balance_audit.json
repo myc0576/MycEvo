@@ -1,0 +1,207 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "combustion.balance_audit",
+  "version": "1.0.0",
+  "title": "Element and enthalpy balance",
+  "domain": "combustion",
+  "problem": "Is the reaction balanced and what is its constant-cp outlet temperature?",
+  "scope": "Rows are elements, columns are species. Positive nu denotes products. Optional BYO Cantera.",
+  "limitations": ["Constant heat capacities and fixed products exclude dissociation and equilibrium changes."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "elements": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 0},
+          "minItems": 1,
+          "maxItems": 64
+        },
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "atomic_mass_g_mol": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "nu": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "hf_j_mol": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "cp_j_mol_k": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "initial_k": {"type": "number", "exclusiveMinimum": 0},
+      "atol_mol": {"type": "number", "minimum": 0}
+    },
+    "required": ["elements", "atomic_mass_g_mol", "nu", "hf_j_mol", "cp_j_mol_k", "initial_k", "atol_mol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "max_element_mol": {"type": "number"},
+          "mass_g": {"type": "number"},
+          "delta_h_j": {"type": "number"},
+          "product_cp_j_k": {"type": "number"},
+          "outlet_k": {"type": "number"}
+        },
+        "required": ["code", "max_element_mol"],
+        "additionalProperties": false,
+        "patternProperties": {"^(element_mol)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "max_element_mol"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {"type": "number", "minimum": 0},
+              "minItems": 1,
+              "maxItems": 64
+            },
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "atomic_mass_g_mol": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "nu": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "hf_j_mol": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "cp_j_mol_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "initial_k": {"type": "number", "exclusiveMinimum": 0},
+          "atol_mol": {"type": "number", "minimum": 0}
+        },
+        "required": [
+          "elements",
+          "atomic_mass_g_mol",
+          "nu",
+          "hf_j_mol",
+          "cp_j_mol_k",
+          "initial_k",
+          "atol_mol"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "elements": [[1, 0, 1, 0], [4, 0, 0, 2], [0, 2, 2, 1]],
+        "atomic_mass_g_mol": [12, 1, 16],
+        "nu": [-1, -2, 1, 2],
+        "hf_j_mol": [0, 0, -60000, -20000],
+        "cp_j_mol_k": [35, 30, 40, 30],
+        "initial_k": 300,
+        "atol_mol": 1e-10
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "elements": [[1, 0, 1, 0], [4, 0, 0, 2], [0, 2, 2, 1]],
+        "atomic_mass_g_mol": [12, 1, 16],
+        "nu": [-1, -2, 1, 1],
+        "hf_j_mol": [0, 0, -60000, -20000],
+        "cp_j_mol_k": [35, 30, 40, 30],
+        "initial_k": 300,
+        "atol_mol": 1e-10
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

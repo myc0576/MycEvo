@@ -1,0 +1,303 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "math.jacobian_cross_check",
+  "version": "1.0.0",
+  "title": "Jacobian exact rank and singular value cross-check",
+  "domain": "verification-uq",
+  "problem": "Does the claim pass Jacobian exact rank and singular value cross-check?",
+  "scope": "2x2 integer matrix. Jacobian exact rank and Gram trace, SciPy SVD, independent host determinant and spectrum. Replay uses rtol=1e-10, atol=1e-9 on measurements and exact decisions.",
+  "limitations": [
+    "Requires mcp==2.2.0 in this venv. Descending singular values, absolute error <= 1e-8. Rank must match exactly."
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "matrix": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -1000,
+            "maximum": 1000
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "claimed_rank": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "claimed_singular_values": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "required": [
+      "matrix",
+      "claimed_rank",
+      "claimed_singular_values"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted"
+        ]
+      },
+      "summary": {
+        "type": "string"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "const": "violations"
+          },
+          "operator": {
+            "const": "le"
+          },
+          "threshold": {
+            "const": 0
+          },
+          "unit": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "measurements": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "$ref": "#/$defs/raw"
+          },
+          "positive": {
+            "$ref": "#/$defs/raw"
+          },
+          "negative": {
+            "$ref": "#/$defs/raw"
+          }
+        },
+        "required": [
+          "actual",
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              },
+              "metric_value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "metric_value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "const": []
+      }
+    },
+    "required": [
+      "finding",
+      "summary",
+      "metrics",
+      "criterion",
+      "measurements",
+      "controls",
+      "witness",
+      "unknowns"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "raw": {
+        "type": "object",
+        "properties": {
+          "rank": {
+            "type": "number"
+          },
+          "gram_trace": {
+            "type": "number"
+          },
+          "high": {
+            "type": "number"
+          },
+          "low": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "rank",
+          "gram_trace",
+          "high",
+          "low"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "matrix": [
+          [
+            3,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "claimed_rank": 2,
+        "claimed_singular_values": [
+          3,
+          2
+        ]
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "matrix": [
+          [
+            3,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "claimed_rank": 1,
+        "claimed_singular_values": [
+          3,
+          2
+        ]
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "jacobian",
+  "side_effects": [
+    "read_workspace",
+    "write_workspace",
+    "spawn_process"
+  ],
+  "implementation": "byo_adapter"
+}

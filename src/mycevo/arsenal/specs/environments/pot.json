@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "pot",
+  "profile": "byo",
+  "engine": "POT",
+  "probe_kind": "distribution",
+  "target": "POT",
+  "version_spec": "",
+  "capabilities": [
+    "optimal-transport"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

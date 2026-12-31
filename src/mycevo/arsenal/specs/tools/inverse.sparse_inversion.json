@@ -1,0 +1,172 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "inverse.sparse_inversion",
+  "version": "1.0.0",
+  "title": "Sparse view inversion",
+  "domain": "inverse-optics",
+  "problem": "Does even the least-squares residual exceed the stated noise bound?",
+  "scope": "Real small matrices with an L2 noise radius. Optional held-out view and BYO DeepInverse, PyLops or Mitsuba.",
+  "limitations": ["Calibration, noise correlation, scattering and identifiability remain open."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "b": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+      "delta": {"type": "number", "minimum": 0},
+      "holdout": {
+        "type": "object",
+        "properties": {
+          "row": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+          "observed": {"type": "number"}
+        },
+        "required": ["row", "observed"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["a", "b", "delta"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "min_residual": {"type": "number"},
+          "rank": {"type": "number"}
+        },
+        "required": ["code", "min_residual"],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^(residual|solution_norm|lambda_value|holdout_error|left_residual)_[0-9]+$": {"type": "number"}
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "min_residual"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "b": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+          "delta": {"type": "number", "minimum": 0},
+          "holdout": {
+            "type": "object",
+            "properties": {
+              "row": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+              "observed": {"type": "number"}
+            },
+            "required": ["row", "observed"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["a", "b", "delta"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "a": [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1]],
+        "b": [2, 2, 2, 2],
+        "delta": 0.1,
+        "holdout": {"row": [1, 0, 0, 1], "observed": 3}
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "a": [[1, 1, 0, 0], [0, 0, 1, 1], [1, 0, 1, 0], [0, 1, 0, 1]],
+        "b": [3, 2, 2, 2],
+        "delta": 0.1,
+        "holdout": {"row": [1, 0, 0, 1], "observed": 3}
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

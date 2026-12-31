@@ -1,0 +1,18 @@
+{
+  "environment_id": "jacobian",
+  "upstream": "https://github.com/morluto/jacobian",
+  "license": "MIT",
+  "capabilities": [
+    "math-catalog"
+  ],
+  "tool_ids": [
+    "uq.sensitivity_audit"
+  ],
+  "operations": {
+    "uq.sensitivity_audit": "math.find.variance"
+  },
+  "mode": "offline_mapping_only",
+  "executable": false,
+  "network": false,
+  "auto_approve": false
+}

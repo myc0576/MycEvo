@@ -1,0 +1,22 @@
+{
+  "environment_id": "openpaso",
+  "upstream": "https://github.com/open-PASO/openPASO",
+  "license": "MIT",
+  "capabilities": [
+    "solver-reports"
+  ],
+  "tool_ids": [
+    "mechanics.fem_rigid_mode",
+    "fluids.grid_convergence",
+    "verification.solver_pareto"
+  ],
+  "operations": {
+    "mechanics.fem_rigid_mode": "reports.bar_reactions",
+    "fluids.grid_convergence": "reports.grid_series",
+    "verification.solver_pareto": "reports.benchmark"
+  },
+  "mode": "offline_mapping_only",
+  "executable": false,
+  "network": false,
+  "auto_approve": false
+}
