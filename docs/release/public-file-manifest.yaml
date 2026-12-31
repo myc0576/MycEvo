@@ -6,6 +6,9 @@ allow:
   exact:
     - README.md
     - README.zh-CN.md
+    - docs/showcase/index.html
+    - docs/showcase/styles.css
+    - docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md
     - LICENSE
     - NOTICE
     - DESIGN.md

@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- METRICS_SYNC_BLOCK -->
+  <!-- Baseline a48f07c. Update #metrics, #scope and release notes together after a verified BYO run. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="MycEvo · Energy, Power &amp; Mechanical Scientific Arsenal. Explore 14 offline checks, controls, counterexamples and evidence replay.">
+  <title>MycEvo · Energy, Power &amp; Mechanical Scientific Arsenal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<input class="language" type="radio" name="language" id="en" checked>
+<input class="language" type="radio" name="language" id="zh">
+<div class="sheet" id="top">
+  <header>
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+        <path fill="currentColor" d="M0 34V2l16 16v16L6 24v10zm20 0V18L36 2v32h-6V24z"/>
+      </svg>MycEvo
+    </a>
+    <nav>
+      <a href="#design"><span class="en" lang="en">Design</span><span class="zh" lang="zh-CN">设计</span></a>
+      <a href="#skills"><span class="en" lang="en">Skills</span><span class="zh" lang="zh-CN">技能</span></a>
+      <a href="#quickstart"><span class="en" lang="en">Quickstart</span><span class="zh" lang="zh-CN">快速上手</span></a>
+      <a href="#scope"><span class="en" lang="en">Verification</span><span class="zh" lang="zh-CN">验证范围</span></a>
+    </nav>
+    <div class="switch"><label for="en" lang="en">EN</label><label for="zh" lang="zh-CN">中文</label></div>
+  </header>
+  <main>
+    <div class="hero">
+      <div>
+        <div class="tag">V0.2.0 &nbsp; / &nbsp; <span class="en" lang="en">Arsenal MVP</span><span class="zh" lang="zh-CN">科研武器库 MVP</span></div>
+        <h1><span class="en" lang="en">Energy, Power &amp; Mechanical <em>Scientific Arsenal</em></span><span class="zh" lang="zh-CN">能源动力与机械工程<em>科研武器库</em></span></h1>
+        <p class="lead"><span class="en" lang="en">Choose a physical claim. Run a control, change one input and see where the claim breaks. Replay the evidence in another agent.</span><span class="zh" lang="zh-CN">从物理主张出发，先跑正控，再改变一个输入，观察主张何时失效。换一个 Agent 也能重放证据。</span></p>
+        <div class="actions"><a href="#skills"><span class="en" lang="en">Explore 14 skills</span><span class="zh" lang="zh-CN">浏览 14 项技能</span> →</a><a href="#quickstart"><span class="en" lang="en">Run the example</span><span class="zh" lang="zh-CN">运行示例</span> ↓</a></div>
+      </div>
+      <figure>
+        <figcaption><b><span class="en" lang="en">Three-grid convergence</span><span class="zh" lang="zh-CN">三网格收敛性</span></b><span>FIG. 01</span></figcaption>
+        <svg viewBox="0 0 460 266" role="img" aria-labelledby="plot-title">
+          <title id="plot-title">Grid values for r = 2. Changing 116 to 100 reverses the trend. / 加密比为 2，粗网格值从 116 变为 100 后趋势反转。</title>
+          <defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse" x="63" y="34">
+            <path d="M0 22V0H22" class="hair" fill="none"/>
+          </pattern></defs>
+          <rect x="63" y="34" width="352" height="176" fill="url(#grid)"/>
+          <path d="M63 34H415M63 78H415M63 122H415M63 166H415M63 210H415" class="hair"/>
+          <g text-anchor="end"><text x="50" y="39">116</text><text x="50" y="83">112</text><text x="50" y="127">108</text><text x="50" y="171">104</text><text x="50" y="215">100</text></g>
+          <path d="M63 24V210H428" stroke="currentColor" fill="none"/>
+          <path d="M107 199L239 166L371 34" class="control" fill="none" stroke-width="3"/>
+          <path d="M239 166L371 210" class="fault" fill="none" stroke-width="3" stroke-dasharray="7 5"/>
+          <g class="control" stroke-width="3" fill="white">
+            <circle cx="107" cy="199" r="5"/><circle cx="239" cy="166" r="5"/><circle cx="371" cy="34" r="5"/>
+          </g>
+          <path class="fault" d="M365 204l12 12m-12 0 12-12" stroke-width="3"/>
+          <g text-anchor="middle">
+            <text x="107" y="238">h</text><text x="239" y="238">2h</text><text x="371" y="238">4h</text>
+            <text class="blue" x="107" y="184">101</text><text class="blue" x="230" y="150">104</text>
+            <text class="blue" x="371" y="19">116</text><text class="amber" x="382" y="193">100</text>
+          </g>
+          <text x="85" y="64" class="blue">p = 2</text><text x="85" y="88" class="blue">GCI ≈ 1.2376%</text>
+        </svg>
+        <div class="legend"><span>● &nbsp;<span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></span><span>× &nbsp;oscillatory_sequence</span></div>
+      </figure>
+    </div>
+    <dl id="metrics">
+      <div><dt><span class="en" lang="en">Domains</span><span class="zh" lang="zh-CN">学科领域</span></dt><dd>06</dd></div>
+      <div><dt><span class="en" lang="en">Offline skills</span><span class="zh" lang="zh-CN">离线技能</span></dt><dd>14</dd></div>
+      <div><dt><span class="en" lang="en">Core kernels</span><span class="zh" lang="zh-CN">计算内核</span></dt><dd>17</dd></div>
+      <div><dt><span class="en" lang="en">BYO profiles</span><span class="zh" lang="zh-CN">外部环境声明</span></dt><dd>17</dd></div>
+      <div><dt><span class="en" lang="en">Page budget</span><span class="zh" lang="zh-CN">分页预算</span></dt><dd>4096 <small>B</small></dd></div>
+    </dl>
+    <section id="design">
+      <div class="tag">01 / <span class="en" lang="en">Design references</span><span class="zh" lang="zh-CN">设计参照</span></div>
+      <h2><span class="en" lang="en">From a tool to a testable claim</span><span class="zh" lang="zh-CN">从选择工具到检验物理主张</span></h2>
+      <p><span class="en" lang="en">Benchmarked against K-Dense · Architected with REA Rigor</span><span class="zh" lang="zh-CN">对标 K-Dense 的技能分发，借鉴 REA 的工程架构</span></p>
+      <table>
+        <thead><tr><th><span class="en" lang="en">Reference</span><span class="zh" lang="zh-CN">参照</span></th><th><span class="en" lang="en">Starting question</span><span class="zh" lang="zh-CN">起点</span></th><th><span class="en" lang="en">Design choice</span><span class="zh" lang="zh-CN">设计选择</span></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">K-Dense</th><td><span class="en" lang="en">Which skill fits?</span><span class="zh" lang="zh-CN">哪项技能适用？</span></td><td><span class="en" lang="en">Distribute instructions, examples and scripts together.</span><span class="zh" lang="zh-CN">将说明、样例和脚本一起分发。</span></td></tr>
+          <tr><th scope="row">REA</th><td><span class="en" lang="en">What can the agent inspect?</span><span class="zh" lang="zh-CN">Agent 能检查什么？</span></td><td><span class="en" lang="en">Discover tools through a shared catalog and request bounded evidence.</span><span class="zh" lang="zh-CN">统一发现工具，按需读取有限长度的证据。</span></td></tr>
+          <tr><th scope="row">MycEvo Arsenal</th><td><span class="en" lang="en">What would disprove the claim?</span><span class="zh" lang="zh-CN">什么能推翻主张？</span></td><td><span class="en" lang="en">Pair a control with a counterexample. Isolate solver dependencies in a separate process so another agent can recheck the exported observations.</span><span class="zh" lang="zh-CN">为正控配上反例。外部求解器在独立进程中运行，其他 Agent 可复核导出的观测量。</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section id="skills">
+      <div class="tag">02 / <span class="en" lang="en">Method index</span><span class="zh" lang="zh-CN">方法索引</span></div>
+      <h2><span class="en" lang="en">Explore the checks</span><span class="zh" lang="zh-CN">浏览检验方法</span></h2>
+      <p><span class="en" lang="en">Run from the source root. Replace <code>good</code> with <code>bad</code> for the fault shown. BYO names identify optional profiles.</span><span class="zh" lang="zh-CN">从源码根目录运行。将 <code>good</code> 换成 <code>bad</code> 可复现所列反例。BYO 一栏为可选环境。</span></p>
+      <div class="filters" hidden>
+        <button type="button" data-filter="all" aria-pressed="true"><span class="en" lang="en">All 14</span><span class="zh" lang="zh-CN">全部 14 项</span></button>
+        <button type="button" data-filter="combustion" aria-pressed="false"><span class="en" lang="en">Combustion</span><span class="zh" lang="zh-CN">燃烧动力学</span></button>
+        <button type="button" data-filter="thermodynamics" aria-pressed="false"><span class="en" lang="en">Thermal systems</span><span class="zh" lang="zh-CN">热力学与传热</span></button>
+        <button type="button" data-filter="fluids" aria-pressed="false"><span class="en" lang="en">Flow &amp; sprays</span><span class="zh" lang="zh-CN">流体与喷雾</span></button>
+        <button type="button" data-filter="inverse-optics" aria-pressed="false"><span class="en" lang="en">Optical inversion</span><span class="zh" lang="zh-CN">光学层析逆问题</span></button>
+        <button type="button" data-filter="mechanical-cae" aria-pressed="false"><span class="en" lang="en">CAE &amp; storage</span><span class="zh" lang="zh-CN">机械 CAE 与储能</span></button>
+        <button type="button" data-filter="uq-verification" aria-pressed="false"><span class="en" lang="en">UQ &amp; falsification</span><span class="zh" lang="zh-CN">UQ 与科研证伪</span></button>
+      </div>
+      <div class="cards">
+        <article data-domain="combustion" id="combustion-balance-audit">
+          <div class="tag">01 / <span class="en" lang="en">Combustion</span><span class="zh" lang="zh-CN">燃烧动力学</span></div>
+          <h3><span class="en" lang="en">Element balance</span><span class="zh" lang="zh-CN">元素是否守恒</span></h3>
+          <code>combustion-balance-audit</code>
+          <div class="equation">Σ νᵢ aᵢⱼ = 0</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> CH₄ + 2 O₂ → CO₂ + 2 H₂O</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">H₂O → 1 mol</span><span class="zh" lang="zh-CN">H₂O 减至 1 mol</span> → <code>element_imbalance</code></p>
+          <div class="byo">BYO · cantera</div>
+          <pre>python -IS skills/combustion-balance-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="combustion" id="ignition-mechanism-check">
+          <div class="tag">02 / <span class="en" lang="en">Combustion</span><span class="zh" lang="zh-CN">燃烧动力学</span></div>
+          <h3><span class="en" lang="en">Ignition delay</span><span class="zh" lang="zh-CN">点火峰值是否被截断</span></h3>
+          <code>ignition-mechanism-check</code>
+          <div class="equation">max(ΔT / Δt) → τ</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> 10 K/ms → τ = 1.5 ms</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Drop final sample</span><span class="zh" lang="zh-CN">删除末次采样</span> → <code>peak_censored</code></p>
+          <div class="byo">BYO · cantera</div>
+          <pre>python -IS skills/ignition-mechanism-check/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="thermodynamics" id="thermal-cycle-audit">
+          <div class="tag">03 / <span class="en" lang="en">Thermal systems</span><span class="zh" lang="zh-CN">热力学与传热</span></div>
+          <h3><span class="en" lang="en">Cycle entropy</span><span class="zh" lang="zh-CN">循环熵产是否非负</span></h3>
+          <code>thermal-cycle-audit</code>
+          <div class="equation">Qout / Tc − Qin / Th ≥ 0</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> 600 / 300 K → η = 0.5, ΔS = 0</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Qout 50 → 40, W 50 → 60</span><span class="zh" lang="zh-CN">放热 50 → 40，做功 50 → 60</span> → <code>negative_entropy_generation</code></p>
+          <div class="byo">BYO · coolprop</div>
+          <pre>python -IS skills/thermal-cycle-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="thermodynamics" id="heat-flux-closure">
+          <div class="tag">04 / <span class="en" lang="en">Thermal systems</span><span class="zh" lang="zh-CN">热力学与传热</span></div>
+          <h3><span class="en" lang="en">Wall heat flux</span><span class="zh" lang="zh-CN">壁面热流是否闭合</span></h3>
+          <code>heat-flux-closure</code>
+          <div class="equation">q = −k ΔT / Δx</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> 400 / 300 K → q = 100 W/m²</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Halve right RHS</span><span class="zh" lang="zh-CN">右端源项减半</span> → <code>flux_nonclosure</code></p>
+          <div class="byo">BYO · coolprop</div>
+          <pre>python -IS skills/heat-flux-closure/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="fluids" id="cfd-grid-convergence">
+          <div class="tag">05 / <span class="en" lang="en">Flow &amp; sprays</span><span class="zh" lang="zh-CN">流体与喷雾</span></div>
+          <h3><span class="en" lang="en">Grid convergence</span><span class="zh" lang="zh-CN">三网格是否单调收敛</span></h3>
+          <code>cfd-grid-convergence</code>
+          <div class="equation">p = logᵣ(Δ₃₂ / Δ₂₁) &gt; 0</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> r = 2, [101, 104, 116] → p = 2</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Coarse 116 → 100</span><span class="zh" lang="zh-CN">粗网格值 116 → 100</span> → <code>oscillatory_sequence</code></p>
+          <div class="byo">BYO · openfoam, openpaso</div>
+          <pre>python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="fluids" id="spray-spectrum-audit">
+          <div class="tag">06 / <span class="en" lang="en">Flow &amp; sprays</span><span class="zh" lang="zh-CN">流体与喷雾</span></div>
+          <h3><span class="en" lang="en">Sauter mean</span><span class="zh" lang="zh-CN">索特平均直径是否正确</span></h3>
+          <code>spray-spectrum-audit</code>
+          <div class="equation">D₃₂ = Σ nᵢdᵢ³ / Σ nᵢdᵢ²</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> n = [1, 1], d = [10, 20] μm → 18 μm</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Report 15 μm</span><span class="zh" lang="zh-CN">误报 15 μm</span> → <code>moment_mismatch</code></p>
+          <div class="byo">BYO · pot</div>
+          <pre>python -IS skills/spray-spectrum-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="fluids" id="flow-modal-audit">
+          <div class="tag">07 / <span class="en" lang="en">Flow &amp; sprays</span><span class="zh" lang="zh-CN">流体与喷雾</span></div>
+          <h3><span class="en" lang="en">POD and DMD</span><span class="zh" lang="zh-CN">流场快照演化是否一致</span></h3>
+          <code>flow-modal-audit</code>
+          <div class="equation">X′ ≈ AX</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> (1, 0) → (0, 1) → (−1, 0) → (0, −1), λ = ±i</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Swap first two targets</span><span class="zh" lang="zh-CN">交换前两个目标快照</span> → <code>snapshot_mismatch</code></p>
+          <div class="byo">BYO · openpiv</div>
+          <pre>python -IS skills/flow-modal-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="inverse-optics" id="tomography-adjoint-audit">
+          <div class="tag">08 / <span class="en" lang="en">Optical inversion</span><span class="zh" lang="zh-CN">光学层析逆问题</span></div>
+          <h3><span class="en" lang="en">Weighted adjoint</span><span class="zh" lang="zh-CN">加权伴随关系是否成立</span></h3>
+          <code>tomography-adjoint-audit</code>
+          <div class="equation">⟨Ax, y⟩ = ⟨x, By⟩</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> B = Aᵀ, rank(A) = 3</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">B → Aᵀ + I</span><span class="zh" lang="zh-CN">B 改为 Aᵀ + I</span> → <code>adjoint_mismatch</code></p>
+          <div class="byo">BYO · pylops, deepinv</div>
+          <pre>python -IS skills/tomography-adjoint-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="inverse-optics" id="sparse-view-inversion">
+          <div class="tag">09 / <span class="en" lang="en">Optical inversion</span><span class="zh" lang="zh-CN">光学层析逆问题</span></div>
+          <h3><span class="en" lang="en">Noise compatibility</span><span class="zh" lang="zh-CN">投影残差是否在噪声界内</span></h3>
+          <code>sparse-view-inversion</code>
+          <div class="equation">min ‖Ax − b‖₂ ≤ δ</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> b = [2, 2, 2, 2] → ‖r‖₂ ≈ 0</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">b₁ + 1</span><span class="zh" lang="zh-CN">首个读数加 1</span> → <code>model_incompatible</code></p>
+          <div class="byo">BYO · deepinv, pylops, mitsuba</div>
+          <pre>python -IS skills/sparse-view-inversion/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="mechanical-cae" id="cad-mesh-quality">
+          <div class="tag">10 / <span class="en" lang="en">CAE &amp; storage</span><span class="zh" lang="zh-CN">机械 CAE 与储能</span></div>
+          <h3><span class="en" lang="en">Mesh orientation</span><span class="zh" lang="zh-CN">四面体朝向是否正确</span></h3>
+          <code>cad-mesh-quality</code>
+          <div class="equation">6V = det J &gt; 0</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> det J = 1 → V = 1/6 m³</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Swap two nodes</span><span class="zh" lang="zh-CN">交换两节点</span> → <code>inverted_element</code></p>
+          <div class="byo">BYO · cadquery, freecad, gmsh</div>
+          <pre>python -IS skills/cad-mesh-quality/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="mechanical-cae" id="fem-rigid-mode-audit">
+          <div class="tag">11 / <span class="en" lang="en">CAE &amp; storage</span><span class="zh" lang="zh-CN">机械 CAE 与储能</span></div>
+          <h3><span class="en" lang="en">Rigid modes</span><span class="zh" lang="zh-CN">支承能否消除刚体模态</span></h3>
+          <code>fem-rigid-mode-audit</code>
+          <div class="equation">Ku = f, ker K = {0}</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> u₂ = 1 m, R₁ = −1 N</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Remove support</span><span class="zh" lang="zh-CN">移除支承</span> → <code>unconstrained_mode</code></p>
+          <div class="byo">BYO · openpaso, dolfinx</div>
+          <pre>python -IS skills/fem-rigid-mode-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="mechanical-cae" id="battery-electrothermal-audit">
+          <div class="tag">12 / <span class="en" lang="en">CAE &amp; storage</span><span class="zh" lang="zh-CN">机械 CAE 与储能</span></div>
+          <h3><span class="en" lang="en">Charge and heat</span><span class="zh" lang="zh-CN">电量与热量是否闭合</span></h3>
+          <code>battery-electrothermal-audit</code>
+          <div class="equation">Q ΔSOC = −I Δt</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> 2 Ah, 2 A × 360 s → ΔSOC = −0.1, ΔT = 0.72 K</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Reverse ΔSOC</span><span class="zh" lang="zh-CN">反转 ΔSOC 符号</span> → <code>charge_nonclosure</code></p>
+          <div class="byo">BYO · pybamm</div>
+          <pre>python -IS skills/battery-electrothermal-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="uq-verification" id="uq-sensitivity-audit">
+          <div class="tag">13 / <span class="en" lang="en">UQ &amp; falsification</span><span class="zh" lang="zh-CN">UQ 与科研证伪</span></div>
+          <h3><span class="en" lang="en">Sensitivity and SI units</span><span class="zh" lang="zh-CN">灵敏度与量纲是否一致</span></h3>
+          <code>uq-sensitivity-audit</code>
+          <div class="equation">Sᵢ = Var(E[Y ∣ Xᵢ]) / Var(Y)</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> y = x + 2z → S = (0.2, 0.8)</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Add m and s</span><span class="zh" lang="zh-CN">米与秒相加</span> → <code>dimension_mismatch</code></p>
+          <div class="byo">BYO · salib, jacobian</div>
+          <pre>python -IS skills/uq-sensitivity-audit/scripts/check.py --demo good --json</pre>
+        </article>
+        <article data-domain="uq-verification" id="solver-pareto-replay">
+          <div class="tag">14 / <span class="en" lang="en">UQ &amp; falsification</span><span class="zh" lang="zh-CN">UQ 与科研证伪</span></div>
+          <h3><span class="en" lang="en">Pareto evidence</span><span class="zh" lang="zh-CN">帕累托前沿能否复现</span></h3>
+          <code>solver-pareto-replay</code>
+          <div class="equation">∀j aⱼ ≤ bⱼ, ∃k aₖ &lt; bₖ</div>
+          <p><b><span class="en" lang="en">Control</span><span class="zh" lang="zh-CN">正控</span></b> A(1,5,2), B(2,3,2), C(3,6,4) → {A,B}</p>
+          <p><b><span class="en" lang="en">Fault</span><span class="zh" lang="zh-CN">反例</span></b> <span class="en" lang="en">Alter C, retain digest</span><span class="zh" lang="zh-CN">改动 C 并保留旧摘要</span> → <code>evidence_digest_mismatch</code></p>
+          <div class="byo">BYO · openpaso, tooluniverse</div>
+          <pre>python -IS skills/solver-pareto-replay/scripts/check.py --demo good --json</pre>
+        </article>
+      </div>
+    </section>
+    <section id="architecture">
+      <div class="tag">03 / <span class="en" lang="en">Architecture</span><span class="zh" lang="zh-CN">系统架构</span></div>
+      <h2><span class="en" lang="en">What travels with a result?</span><span class="zh" lang="zh-CN">结果附带哪些证据？</span></h2>
+      <div class="layout">
+        <figure>
+          <figcaption><b><span class="en" lang="en">Service and evidence flow</span><span class="zh" lang="zh-CN">服务与证据流</span></b><span>FIG. 02</span></figcaption>
+          <svg viewBox="0 0 440 480" role="img" aria-labelledby="flow-title">
+            <title id="flow-title">Arsenal architecture / 武器库架构</title>
+            <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path class="blue" d="M0 0L6 3L0 6Z"/></marker></defs>
+            <g fill="none" class="control" marker-end="url(#arrow)" stroke-width="1.6">
+              <path d="M220 68v38"/><path d="M220 156v20H110v22"/><path d="M220 176h110v22" stroke-dasharray="4 3"/>
+              <path d="M110 268v20h110v18"/><path d="M220 372v35"/>
+            </g>
+            <g class="hair" fill="white">
+              <rect x="4" y="8" width="432" height="60"/>
+              <rect x="4" y="108" width="432" height="48" class="blue"/>
+              <rect x="4" y="201" width="208" height="67"/>
+              <rect x="228" y="201" width="208" height="67" stroke-dasharray="5 4"/>
+              <rect x="4" y="309" width="432" height="63"/>
+              <rect x="4" y="410" width="432" height="62"/>
+            </g>
+            <g text-anchor="middle">
+              <text x="220" y="32">Skills / CLI / FastMCP stdio</text>
+              <text x="220" y="54" class="blue">4096 B Budget</text>
+              <text x="220" y="138" class="white">Unified Arsenal Service &amp; Schema Gate</text>
+              <text x="108" y="229">17 Pure-Stdlib</text><text x="108" y="251">Deterministic Kernels</text>
+              <text x="332" y="229">Isolated BYO-Engine</text><text x="332" y="251">Adapters</text>
+              <text x="220" y="333">SQLite CAS Evidence</text>
+              <text x="220" y="357">ResidualUnknown / FalsificationWitness</text>
+              <text x="220" y="434" class="green">Dual-Axis Readiness &amp; Mastery (L1–L4)</text>
+              <text x="220" y="458">MethodReadiness / OwnerMastery</text>
+            </g>
+          </svg>
+          <p><span class="en" lang="en">Dashed line = external discovery. Standalone <code>-IS</code> checks bypass the service and ledger.</span><span class="zh" lang="zh-CN">虚线表示外部环境探测。独立 <code>-IS</code> 检查不经过服务与账本。</span></p>
+        </figure>
+        <div class="notes">
+          <h3><span class="en" lang="en">Bounded discovery</span><span class="zh" lang="zh-CN">按预算发现工具</span></h3>
+          <p><span class="en" lang="en">List, search and doctor paginate compact UTF-8 JSON with <code>next_offset</code>. The 4096 B limit excludes transport framing.</span><span class="zh" lang="zh-CN">目录、搜索与环境诊断按 <code>next_offset</code> 分页。紧凑 UTF-8 JSON 限 4096 B，不含协议外壳。</span></p>
+          <h3><span class="en" lang="en">Isolated output</span><span class="zh" lang="zh-CN">隔离运行产物</span></h3>
+          <p><span class="en" lang="en">The plugin runner stages each attempt in a fresh directory and publishes accepted outputs atomically. Late writes cannot count toward a retry. This is no OS sandbox.</span><span class="zh" lang="zh-CN">插件运行器每次使用新临时目录，合格产物原子发布。孤儿进程迟写的文件不会计入重试结果。该机制不提供操作系统沙箱。</span></p>
+          <h3><span class="en" lang="en">Numerical boundaries</span><span class="zh" lang="zh-CN">数值边界</span></h3>
+          <p><span class="en" lang="en">Power checks retain exact fractional residuals. Spray checks compare moments and tolerances without scale drift across units.</span><span class="zh" lang="zh-CN">功率核验以精确分数保留残差。喷雾矩与容差的比较避免单位缩放引起的判定漂移。</span></p>
+          <h3><span class="en" lang="en">Deterministic replay</span><span class="zh" lang="zh-CN">跨 Agent 确定性重放</span></h3>
+          <p><span class="en" lang="en">Verify a CLI receipt over stdio. Compare content digests, unresolved questions and counterexamples. A match still requires scientific review.</span><span class="zh" lang="zh-CN">经 stdio 复核 CLI 回执，比对内容摘要、未决问题与反例。重放一致仍需科学审阅。</span></p>
+          <h3><span class="en" lang="en">Two independent assessments</span><span class="zh" lang="zh-CN">两条独立评价轴</span></h3>
+          <p><span class="en" lang="en">Method readiness depends on scope and review. Personal mastery requires human-confirmed evidence, from explaining assumptions to testing transfer.</span><span class="zh" lang="zh-CN">方法就绪度取决于适用范围与审阅。个人掌握度从解释假设到迁移检验，均需人工确认的证据。</span></p>
+        </div>
+      </div>
+    </section>
+    <section id="quickstart">
+      <div class="tag">04 / <span class="en" lang="en">Quickstart</span><span class="zh" lang="zh-CN">快速上手</span></div>
+      <h2><span class="en" lang="en">A 30-second first check</span><span class="zh" lang="zh-CN">30 秒运行首个检查</span></h2>
+      <p><span class="en" lang="en">Start in a trusted source checkout with Python 3.10+ and a POSIX shell. Only step 1 is needed for the offline example.</span><span class="zh" lang="zh-CN">在可信源码根目录下使用 Python 3.10+ 和 POSIX shell。离线示例只需第一步。</span></p>
+      <div class="step">
+        <h3>1. <span class="en" lang="en">Offline control</span><span class="zh" lang="zh-CN">离线正控</span></h3>
+        <p><span class="en" lang="en">Expect order 2. Change <code>good</code> to <code>bad</code> for exit 3 and <code>oscillatory_sequence</code>.</span><span class="zh" lang="zh-CN">预期观测阶数为 2。将 <code>good</code> 改为 <code>bad</code> 后返回退出码 3 和 <code>oscillatory_sequence</code>。</span></p>
+        <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
+        <pre>python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json</pre>
+      </div>
+      <div class="step">
+        <h3>2. <span class="en" lang="en">Install the service</span><span class="zh" lang="zh-CN">安装服务</span></h3>
+        <p><span class="en" lang="en">Use a virtual environment. Dependency installation may need network access.</span><span class="zh" lang="zh-CN">请使用虚拟环境，安装依赖可能需要联网。</span></p>
+        <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
+        <pre>python -m pip install -e .</pre>
+      </div>
+      <div class="step">
+        <h3>3. <span class="en" lang="en">Plan, run and replay</span><span class="zh" lang="zh-CN">计划、运行与重放</span></h3>
+        <p><span class="en" lang="en">Review the plan for the built-in grid check. The CLI reads the run ID from its JSON receipt.</span><span class="zh" lang="zh-CN">审阅内置网格检验的计划。命令从 JSON 回执中读取运行编号。</span></p>
+        <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
+        <pre>export MYCEVO_WORKSPACE_ROOT="$PWD"
+mycevo arsenal doctor --json
+inputs='{"r":2,"f":[101,104,116]}'
+mycevo arsenal plan fluids.grid_convergence --inputs "$inputs" --json
+result=$(mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json)
+run_id=$(printf '%s' "$result" | python -c 'import json,sys; print(json.load(sys.stdin)["data"]["run_id"])')
+mycevo arsenal verify "$run_id" --json
+mycevo arsenal replay "$run_id" --json</pre>
+      </div>
+      <div class="step">
+        <h3>4. <span class="en" lang="en">Start FastMCP stdio</span><span class="zh" lang="zh-CN">启动 FastMCP stdio</span></h3>
+        <p><span class="en" lang="en">Use another terminal in the same directory. The server waits for a client on standard input.</span><span class="zh" lang="zh-CN">在相同目录另开终端。服务将通过标准输入等待客户端连接。</span></p>
+        <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
+        <pre>mycevo arsenal setup --client codex --dry-run --json
+mycevo-arsenal-mcp --workspace-root .</pre>
+      </div>
+      <div class="step">
+        <h3>5. <span class="en" lang="en">Inspect isolated BYO profiles</span><span class="zh" lang="zh-CN">检查隔离 BYO 环境</span></h3>
+        <p><span class="en" lang="en">Keep each SDK in its own environment. Expose <code>foamVersion</code> on PATH to probe OpenFOAM. Jacobian, openPASO and ToolUniverse have offline protocol examples only.</span><span class="zh" lang="zh-CN">为每个 SDK 单独建环境。将 <code>foamVersion</code> 所在目录加入 PATH 后探测 OpenFOAM。Jacobian、openPASO 和 ToolUniverse 仅提供离线协议示例。</span></p>
+        <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
+        <pre>openpaso, tooluniverse</pre>
+      </div>
+    </section>
+    <section id="scope">
+      <div class="tag">05 / <span class="en" lang="en">Verification &amp; license</span><span class="zh" lang="zh-CN">验证范围与许可</span></div>
+      <h2><span class="en" lang="en">Where the evidence ends</span><span class="zh" lang="zh-CN">证据的适用范围</span></h2>
+      <div class="scope">
+        <div>
+          <h3><span class="en" lang="en">Verified baseline</span><span class="zh" lang="zh-CN">已验证基线</span> · a48f07c</h3>
+          <p><span class="en" lang="en">macOS arm64 · Python 3.12.14. The public export matched 400 files. Its test suite had 905 passes, 3 skips and no failures. Offline wheel installation was checked separately.</span><span class="zh" lang="zh-CN">macOS arm64 · Python 3.12.14。公开导出树 400 个文件逐项一致。905 项测试通过、3 项跳过、0 项失败。离线 wheel 安装已单独验证。</span></p>
+          <p><span class="en" lang="en">Three blind reviews, after successive fixes</span><span class="zh" lang="zh-CN">经三轮盲审和修复</span> · 10 → 6 → 0<br><strong>BLOCKER_COUNT = 0</strong> <span class="en" lang="en">at final review.</span><span class="zh" lang="zh-CN">（终审）。</span></p>
+        </div>
+        <div>
+          <h3><span class="en" lang="en">Needs separate checks</span><span class="zh" lang="zh-CN">仍需单独验证</span></h3>
+          <p><span class="en" lang="en">Windows, native client installation, configured Docling/Typst and external solver results. A discovered profile says nothing about solver accuracy. No BYO engine is bundled.</span><span class="zh" lang="zh-CN">Windows、真实客户端安装、配置后的 Docling/Typst 和外部求解器结果均待另验。发现环境不能证明求解精度，发行包不捆绑 BYO 引擎。</span></p>
+          <p><span class="en" lang="en">Counts describe the baseline before this page and its tests. The design comparison describes architectural references, without a speed ranking.</span><span class="zh" lang="zh-CN">数字取自新增展示页与测试前的基线。设计对照仅说明架构参照，不涉及性能排名。</span></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div><b>MycEvo</b> · Source-Available Technical Preview · Apache-2.0<br>
+      <span class="en" lang="en">See LICENSE, NOTICE and THIRD_PARTY_NOTICES.md in the source distribution.</span><span class="zh" lang="zh-CN">许可与归属详见源码中的 LICENSE、NOTICE 和 THIRD_PARTY_NOTICES.md。</span>
+    </div>
+    <a href="#top"><span class="en" lang="en">Top</span><span class="zh" lang="zh-CN">回到顶部</span> ↑</a>
+  </footer>
+</div>
+<script>
+  const filters = document.querySelector('.filters');
+  filters.hidden = false;
+  filters.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const domain = button.dataset.filter;
+    for (const item of filters.children) item.setAttribute('aria-pressed', item === button);
+    for (const card of document.querySelectorAll('[data-domain]')) {
+      card.hidden = domain !== 'all' && card.dataset.domain !== domain;
+    }
+  });
+
+  for (const input of document.querySelectorAll('.language')) {
+    input.addEventListener('change', () => {
+      document.documentElement.lang = input.id === 'zh' ? 'zh-CN' : 'en';
+    });
+  }
+
+  for (const button of document.querySelectorAll('.copy')) {
+    button.hidden = false;
+    const code = button.parentElement.nextElementSibling;
+    const status = button.previousElementSibling;
+    button.addEventListener('click', async () => {
+      const zh = document.getElementById('zh').checked;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        status.textContent = zh ? '已复制' : 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = zh ? '已选中，请手动复制' : 'Selected. Press Ctrl/Cmd+C';
+        // Local files can lack Clipboard API permission even on a user click.
+        if (document.execCommand?.('copy')) {
+          selection.removeAllRanges();
+          status.textContent = zh ? '已复制' : 'Copied';
+        }
+      }
+      setTimeout(() => { status.textContent = ''; }, 3000);
+    });
+  }
+</script>
+</body>
+</html>

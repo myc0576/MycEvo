@@ -1,179 +1,128 @@
-﻿# MycEvo
+# MycEvo
 
-![MycEvo 绯荤粺娴佺▼鍥綸(assets/readme/resevo-technical-architecture.svg)
+[English](README.md) | **简体中文** · [交互展示页](docs/showcase/index.html) · [武器库发布说明](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md)
 
-**涓鸿法 Codex銆丆laude Code銆丆ursor 绛?Agent 宸ヤ綔鐨勪汉鎻愪緵鏈湴鈥滃缃伐浣滄祦澶ц剳鈥濄€?*
+MycEvo 是面向科研自进化的本地治理内核。研究者在 Codex、Claude Code、Cursor 等 Agent 之间切换时，可以追溯方法为何改变、哪些证据支持它、什么反例会推翻它。是否采纳由人决定。确定性示例无需模型或 API 密钥。
 
-[English](README.md)
+> **Source-Available Technical Preview（技术预览版）** · PaperFrames v0.2.0-rc.1 与科研武器库 MVP · [Apache-2.0](LICENSE)。GitHub 文件页显示 HTML 源码，下载后可直接用浏览器打开交互展示页。
 
-> 鍙戝竷鐘舵€侊細**PaperFrames v0.2.0-rc.1**銆傛湰鍊欓€夌増鏈噰鐢?Apache-2.0锛涚涓夋柟渚濊禆鍜岀礌鏉愪粛閫傜敤鍏跺師濮嬭鍙瘉銆?
+## 能源动力与机械工程科研武器库
 
-Agent 鍙互瀹屾垚涓€娆′换鍔★紝鍗村緢瀹规槗涓㈠け浠诲姟鑳屽悗鐨勬柟娉曪細涓轰粈涔堣繖鏍峰喅绛栥€佸摢浜涜瘉鎹湁鏁堛€佷粈涔堝皾璇曞け璐ャ€佸摢浜涚害鏉熶笉鑳界牬鍧忋€佷笅涓€涓?Agent 蹇呴』澶嶆牳浠€涔堛€侻ycEvo 鎶婅繖浜涚粨鏋滄矇娣€涓烘湰鍦般€佸彲澶嶆煡銆佸彲婕旇繘鐨勫伐浣滄祦璁板繂銆?
-
-瀹冧笉鏄柊鐨勮亰澶╃晫闈紝涔熶笉鏄?Agent 鎵ц鍣ㄣ€傚畠浣嶄簬 Codex銆丆laude Code銆丆ursor 绛夋墽琛屽伐鍏蜂箣涓婏紝璐熻矗绠＄悊锛?
-
-- 宸ヤ綔娴佹敼杩涘€欓€夛紱
-- 璇佹嵁銆乨iff銆佸喅绛栧拰 provenance锛?
-- 浜哄伐鎺у埗鐨勬檵鍗囷紱
-- 璺?Agent 鍙鐢ㄧ殑浜ゆ帴涓婁笅鏂囷紱
-- 鍙鏌ャ€佸彲杩佺Щ鐨勬湰鍦?workspace 鐘舵€併€?
-
-## 涓轰粈涔堥渶瑕?MycEvo
+**网格加密后，CFD 结果真的收敛了吗？** 从要检验的物理主张出发，先跑正控，再改变一个输入，观察什么条件会推翻主张。技能分发参考 [K-Dense 技能目录](https://github.com/K-Dense-AI/scientific-agent-skills/tree/cf1d86a151032053f89089b79f24642240b754cb)，工具发现、响应预算和证据重放借鉴 REA 的架构设计。
 
 ```text
-Agent A 鎵ц浠诲姟
-  -> 璁板綍璇佹嵁鍜屾柟娉曟敼杩涘缓璁?
-  -> MycEvo 鍐欏叆 candidate
-  -> 浜虹被瀹℃煡璇佹嵁
-  -> 鍚庣画 Agent 缁ф壙宸叉帴鍙楃殑涓婁笅鏂?
+6 个领域、14 项技能 ── python -IS ──► 独立离线检查
+        │ 共用正反例
+CLI + FastMCP stdio ──► 统一服务与输入契约校验 ──► 17 个确定性计算内核
+                         │                          │
+                         └─ BYO-Engine 环境探测      └─ SQLite 证据账本与重放
+                            外部求解器独立运行          未决问题与反例
 ```
 
-MycEvo 涓嶇粦瀹氭ā鍨嬶紝涓嶅唴缃?LLM锛涚‘瀹氭€?demo 涓嶈姹傞澶栨ā鍨?API key銆?
+### 离线运行正反例
 
-## 褰撳墠 Technical Preview 瀹為檯鎻愪緵浠€涔?
-
-| 鑳藉姏 | 鍏ュ彛 | 鐘舵€?|
-|---|---|---|
-| 鍙Щ妞嶆湰鍦?workspace | `mycevo init` | 宸插疄鐜板苟娴嬭瘯 |
-| 纭畾鎬?candidate-first loop | `mycevo demo` | 宸插疄鐜板苟娴嬭瘯 |
-| 瀹夎涓?workspace 璇婃柇 | `mycevo doctor`銆乣mycevo status` | 宸插疄鐜板苟娴嬭瘯 |
-| workspace 鐧昏 | `mycevo workspace` | 宸插疄鐜板苟娴嬭瘯 |
-| recall銆乮ntake銆乧loseout銆乪valuation | 鏃х増 source-checkout 鏈嶅姟 | 浠呭吋瀹癸紝涓嶅睘浜?wheel 姝ｅ紡濂戠害 |
-| append-only provenance | `mycevo provenance` | 宸插疄鐜板苟娴嬭瘯 |
-| Codex / Claude Code MCP 閰嶇疆 | `mycevo mcp install ... --dry-run` | 宸插疄鐜?dry-run 骞舵祴璇?|
-| 鐙珛鐨勪汉宸ュ喅绛栦笌 canonical 鏅嬪崌濂戠害 | 鈥?| 灏氭湭浣滀负鍏紑鎺ュ彛瀹屾垚 |
-| 瀹屾暣 handoff銆乺ollback銆乮mport銆乪xport銆乨elete 鐢熷懡鍛ㄦ湡 | 鈥?| roadmap锛屼笉瀹ｇО宸插畬鎴?|
-| 鍥㈤槦鍗忎綔銆丷BAC銆佸悓姝ャ€佸叡浜?canonical | 鈥?| 鏈潵 Team 浜у搧锛屼笉鍦ㄥ綋鍓嶄粨搴?|
-
-瑙勮寖鐘舵€佷互[鍙戝竷濂戠害鐭╅樀](docs/release/community-release-contract.md)涓哄噯銆傚彧鏈夊崟鐢ㄦ埛鏍稿績寰幆姣忎竴椤归兘杈惧埌 `shipped + tested`锛孧ycEvo 鎵嶄娇鐢?**Community** 鍚嶇О銆?
-
-## Energy & Mechanical Engineering Scientific Arsenal
-
-**能源动力与机械工程垂直科研武器库 · 14 Skills · 6 Domains**
-
-从仓库根目录运行下列命令。第一组用标准库核对三网格收敛性，正例得到二阶收敛和 1.2376% 的细网格 GCI。把粗网格值从 116 改成 100，检查器会以退出码 3 报告 `oscillatory_sequence`。校验分发清单需要 PyYAML。第二组需要含 Arsenal 服务的 MycEvo，最后一条命令启动 stdio 服务。
+在源码根目录使用 Python 3.10 或更高版本。14 项技能都带有仅依赖标准库的独立脚本和正反例。wheel 提供服务、CLI 和 stdio 入口，独立脚本及桥接样例随源码分发。
 
 ```sh
 python -IS skills/cfd-grid-convergence/scripts/check.py --demo good --json
 python -IS skills/cfd-grid-convergence/scripts/check.py --demo bad --json
-python scripts/validate_arsenal_skills.py --json
 ```
 
+细、中、粗网格的值依次为 [101, 104, 116]，加密比为 2，得到观测阶数 2、细网格收敛指数 GCI 约 1.2376%。正控返回 `consistent_on_tests`，退出码为 0。把粗网格值改为 100，相邻差分变号，反例返回 `contradicted` 和 `oscillatory_sequence`，退出码为 3。服务命令即使发现矛盾也可能正常退出，须查看判定结果。
+
+### 按物理主张查找技能
+
+点击技能名查看输入、假设与样例。在对应技能目录运行 `python -IS scripts/check.py --demo good --json`，把 `good` 换为 `bad` 即可复现表中反例。统一工具目录还提供功率平衡、力平衡和伴随点积检验三个内核。
+
+| 领域 | 待检验的主张 | 技能 | 反例 → 错误码 | 可选 BYO 环境 |
+|---|---|---|---|---|
+| 燃烧动力学 | 元素是否守恒 | [combustion-balance-audit](skills/combustion-balance-audit/SKILL.md) | H₂O 减至 1 mol → `element_imbalance` | cantera |
+| 燃烧动力学 | 点火峰值是否被截断 | [ignition-mechanism-check](skills/ignition-mechanism-check/SKILL.md) | 删除末次采样 → `peak_censored` | cantera |
+| 热力学与传热 | 循环熵产是否非负 | [thermal-cycle-audit](skills/thermal-cycle-audit/SKILL.md) | 放热 50 → 40，做功 50 → 60 → `negative_entropy_generation` | coolprop |
+| 热力学与传热 | 壁面热流是否闭合 | [heat-flux-closure](skills/heat-flux-closure/SKILL.md) | 右端源项减半 → `flux_nonclosure` | coolprop |
+| 流体与喷雾 | 三网格是否单调收敛 | [cfd-grid-convergence](skills/cfd-grid-convergence/SKILL.md) | 粗网格值 116 → 100 → `oscillatory_sequence` | openfoam, openpaso |
+| 流体与喷雾 | 索特平均直径是否正确 | [spray-spectrum-audit](skills/spray-spectrum-audit/SKILL.md) | 误报 15 μm → `moment_mismatch` | pot |
+| 流体与喷雾 | 流场快照演化是否一致 | [flow-modal-audit](skills/flow-modal-audit/SKILL.md) | 交换前两个目标快照 → `snapshot_mismatch` | openpiv |
+| 光学层析逆问题 | 加权伴随关系是否成立 | [tomography-adjoint-audit](skills/tomography-adjoint-audit/SKILL.md) | B 改为 Aᵀ + I → `adjoint_mismatch` | pylops, deepinv |
+| 光学层析逆问题 | 投影残差是否在噪声界内 | [sparse-view-inversion](skills/sparse-view-inversion/SKILL.md) | 首个读数加 1 → `model_incompatible` | deepinv, pylops, mitsuba |
+| 机械 CAE 与储能 | 四面体朝向是否正确 | [cad-mesh-quality](skills/cad-mesh-quality/SKILL.md) | 交换两节点 → `inverted_element` | cadquery, freecad, gmsh |
+| 机械 CAE 与储能 | 支承能否消除刚体模态 | [fem-rigid-mode-audit](skills/fem-rigid-mode-audit/SKILL.md) | 移除支承 → `unconstrained_mode` | openpaso, dolfinx |
+| 机械 CAE 与储能 | 电量与热量是否闭合 | [battery-electrothermal-audit](skills/battery-electrothermal-audit/SKILL.md) | 反转 ΔSOC 符号 → `charge_nonclosure` | pybamm |
+| UQ 与科研证伪 | 灵敏度与量纲是否一致 | [uq-sensitivity-audit](skills/uq-sensitivity-audit/SKILL.md) | 米与秒相加 → `dimension_mismatch` | salib, jacobian |
+| UQ 与科研证伪 | 帕累托前沿能否复现 | [solver-pareto-replay](skills/solver-pareto-replay/SKILL.md) | 改动 C 并保留旧摘要 → `evidence_digest_mismatch` | openpaso, tooluniverse |
+
+### 记录证据并跨 Agent 重放
+
+在可信源码目录中启用虚拟环境，使用 POSIX shell 运行下列命令。先审阅计划，再执行计算。`.mycevo/arsenal/` 仅在本地保留。
+
 ```sh
+python -m pip install -e .
+export MYCEVO_WORKSPACE_ROOT="$PWD"
 mycevo arsenal doctor --json
 inputs='{"r":2,"f":[101,104,116]}'
 mycevo arsenal plan fluids.grid_convergence --inputs "$inputs" --json
-mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json
+result=$(mycevo arsenal run fluids.grid_convergence --inputs "$inputs" --json)
+run_id=$(printf '%s' "$result" | python -c 'import json,sys; print(json.load(sys.stdin)["data"]["run_id"])')
+mycevo arsenal verify "$run_id" --json
+mycevo arsenal replay "$run_id" --json
+```
+
+一起审阅**证据（Evidence）、未决问题（Unknowns）与证伪记录（Falsification）**。SQLite 账本按内容摘要索引证据，保留问题修订与反例引用。确定性重放匹配只能说明冻结输入下结果一致，科学结论仍待人工复核。
+
+- 方法就绪度 `MethodReadiness` 取决于适用范围、证据、阻断项和审阅状态。
+- 个人掌握度 `OwnerMastery` 单独记录，必须有人工确认的个人证据。L1 能解释假设，L2 能预判失效，L3 能实现并测试边界，L4 能推导并检验迁移效果。工具运行成功不会自动升级个人掌握度。
+
+先预览客户端配置，再在另一终端启动独立 FastMCP stdio 服务。绑定同一工作区，把运行结果中的 `data.run_id` 交给 `arsenal_verify` 与 `arsenal_replay_bundle`。目录、搜索和环境诊断按 `next_offset` 翻页。首屏及后续各页按紧凑 UTF-8 JSON 计，预算为 4096 B，不含传输协议外壳。
+
+```sh
 mycevo arsenal setup --client codex --dry-run --json
 mycevo-arsenal-mcp --workspace-root .
 ```
 
-参考 [K-Dense 技能索引](https://github.com/K-Dense-AI/scientific-agent-skills/tree/cf1d86a151032053f89089b79f24642240b754cb)，先选物理主张，再查看技能中的输入、判据和反例。下表命令在对应技能目录内执行，把 `good` 换成 `bad` 即可复现错误。
+### 隔离接入自备引擎（BYO-Engine）
 
-| 领域 | 研究主张 | 技能 | 离线命令 | 错误注入点 | 可选 BYO 引擎 |
-|---|---|---|---|---|---|
-| 燃烧 | 反应配平 | [combustion-balance-audit](skills/combustion-balance-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | H₂O × ½ → `element_imbalance` | cantera |
-| 燃烧 | 点火峰是否截尾 | [ignition-mechanism-check](skills/ignition-mechanism-check/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 删末点 → `peak_censored` | cantera |
-| 热力学 | 循环熵产 | [thermal-cycle-audit](skills/thermal-cycle-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | Qout 50 → 40, W 50 → 60 → `negative_entropy_generation` | coolprop |
-| 热力学 | 壁面热流闭合 | [heat-flux-closure](skills/heat-flux-closure/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 右端项 × ½ → `flux_nonclosure` | coolprop |
-| 流体 | 网格收敛 | [cfd-grid-convergence](skills/cfd-grid-convergence/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 116 → 100 → `oscillatory_sequence` | openfoam, openpaso |
-| 流体 | 索特平均直径 | [spray-spectrum-audit](skills/spray-spectrum-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 18 → 15 μm → `moment_mismatch` | pot |
-| 流体 | 模态演化 | [flow-modal-audit](skills/flow-modal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 调换目标帧 → `snapshot_mismatch` | openpiv |
-| 光学逆问题 | 加权伴随 | [tomography-adjoint-audit](skills/tomography-adjoint-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | B = Aᵀ + I → `adjoint_mismatch` | pylops, deepinv |
-| 光学逆问题 | 噪声界相容性 | [sparse-view-inversion](skills/sparse-view-inversion/SKILL.md) | `python -IS scripts/check.py --demo good --json` | b₁ + 1 → `model_incompatible` | deepinv, pylops, mitsuba |
-| 机械与储能 | 网格方向 | [cad-mesh-quality](skills/cad-mesh-quality/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 交换节点 → `inverted_element` | cadquery, freecad, gmsh |
-| 机械与储能 | 静力唯一性 | [fem-rigid-mode-audit](skills/fem-rigid-mode-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 删除固支 → `unconstrained_mode` | openpaso, dolfinx |
-| 机械与储能 | 电荷与热量 | [battery-electrothermal-audit](skills/battery-electrothermal-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 反转符号 → `charge_nonclosure` | pybamm |
-| 验证与 UQ | 灵敏度与量纲 | [uq-sensitivity-audit](skills/uq-sensitivity-audit/SKILL.md) | `python -IS scripts/check.py --demo good --json` | m + s → `dimension_mismatch` | salib, jacobian |
-| 验证与 UQ | 帕累托证据 | [solver-pareto-replay](skills/solver-pareto-replay/SKILL.md) | `python -IS scripts/check.py --demo good --json` | 篡改 C → `evidence_digest_mismatch` | openpaso, tooluniverse |
+每个求解器或 SDK 使用独立进程、解释器和依赖锁文件。例如，在独立终端配置 OpenFOAM，让探测终端能通过 PATH 找到 `foamVersion`。在外部运行求解器，导出计算量并注明单位、网格顺序及求解器版本。
 
-服务返回 `data.run_id` 后，用 `mycevo arsenal verify RUN_ID --json` 核验证据，用 `mycevo arsenal replay RUN_ID --json` 离线重放。每次结果保留 Evidence、Unknowns 和 Falsification，等待人工复核。外部引擎仅支持检查与规划。[四客户端接入和桥接边界](docs/integrations/arsenal/README.md)。
-
-## 浜斿垎閽熸湰鍦?Demo
-
-闇€瑕?Python 3.10 鎴栨洿楂樼増鏈€?
-
-```powershell
-python -m pip install -e .
-
-$workspace = Join-Path $env:TEMP "mycevo-demo"
-$env:MYCEVO_USER_ROOT = Join-Path $env:TEMP "mycevo-demo-user"
-mycevo --root $workspace init --json
-mycevo --root $workspace demo --json
-mycevo --root $workspace doctor --json
+```sh
+mycevo arsenal doctor --probe --environment-id openfoam --json
+mycevo arsenal doctor --environment-id jacobian --json
 ```
 
-Demo 浼氬啓鍏ヤ竴涓?`pending validation` candidate锛屽苟鏄庣‘杩斿洖 `promotion_performed: false`銆?
+本次 MVP 基线的 `--probe` 仅读取当前可见的包元数据或查找可执行文件，不会自动扫描其他虚拟环境。独立环境可能返回 `unprobed`。探测不会执行求解器。[Jacobian](bridges/jacobian/README.md)、[openPASO](bridges/openpaso/README.md) 和 [ToolUniverse](bridges/tooluniverse/README.md) 提供离线协议映射样例。详见[客户端设置与信任边界](docs/integrations/arsenal/README.md)和[第三方许可清单](THIRD_PARTY_NOTICES.md)。
 
-娴嬭瘯 Agent 閰嶇疆 dry-run锛?
+## 科研工作流
 
-```powershell
-mycevo --root $workspace mcp install codex --dry-run
-mycevo --root $workspace mcp install claude --dry-run
+Agent 记录方法变更候选、输入、证据、差异与来源。研究者审阅候选，后续 Agent 通过[交接示例](examples/cross-agent-handoff/README.md)了解推理依据。[PaperFrames 预览版](docs/releases/v0.2.0-rc.1.md) 使用 Docling 将论文提取为中间表示，再由 Typst 构建 PDF。两者需要单独配置。Corpus Factory 处理元数据，Shortcraft 生成待审候选卡。
+
+安装后，可在临时工作区运行[五分钟演示](docs/getting-started/five-minute-demo.md)。
+
+```sh
+workspace=$(mktemp -d)
+export MYCEVO_USER_ROOT="$workspace/user"
+mycevo --root "$workspace/project" init --json
+mycevo --root "$workspace/project" demo --json
+mycevo --root "$workspace/project" doctor --json
+mycevo --root "$workspace/project" mcp install claude --dry-run
 ```
 
-缁х画闃呰[瀹屾暣 Demo](docs/getting-started/five-minute-demo.md)鍜孾璺?Agent 绀轰緥](examples/cross-agent-handoff/README.md)銆?
+预期得到 `pending validation` 和 `promotion_performed: false`。`mycevo status`、`mycevo workspace`、`mycevo provenance` 分别用于状态诊断、工作区登记和只追加的来源记录。L0 通过文件和命令交接，L1 覆盖已测试的适配路径，例如客户端配置预览。L2 原生事件捕获仍在规划中。
 
-## Community 涓庢湭鏉ユ敹璐硅竟鐣?
+依据[发布契约](docs/release/community-release-contract.md)，单用户生命周期完整交付后才使用 **Community** 名称。候选检查、回滚、迁移和删除仍有缺口。人工裁决、正式晋升、交接包及状态导出尚无完整稳定的公开接口。旧版召回、采集、收尾和评估入口仅用于源码兼容。共享状态、角色和同步属于[未来 Team 版范围](docs/product/community-team-boundary.md)。
 
-鍏紑鍗曠敤鎴蜂骇鍝佽礋璐ｆ湰鍦板伐浣滄祦鎹曡幏銆乧andidate銆佽瘉鎹€乸rovenance銆佷汉宸ユ潈闄愩€佸彲绉绘鏍煎紡銆丆LI/MCP銆佸叕鍏?pack 鍜屽畨鍏ㄤ慨澶嶃€?
+## 开发与验证
 
-鏈潵 Team 鐨勪粯璐逛环鍊间粠澶氫汉鍗忎綔澶嶆潅搴﹀紑濮嬶細鎴愬憳銆佽鑹层€佸叡浜?canonical銆乺eview queue銆佸浜哄鎵广€佸悓姝ャ€佸啿绐佸鐞嗐€佸洟闃熷璁″拰绠＄悊鍚庡彴銆?
-
-MycEvo 涓嶈鍒掓妸鐢ㄦ埛鏁版嵁瀵煎嚭/鍒犻櫎銆佸崟鐢ㄦ埛 provenance銆佷汉宸ユ檵鍗囨潈銆佸畨鍏ㄤ慨澶嶅拰鍏紑鏍煎紡鍏煎鍋氭垚寮哄埗浠樿垂澧欍€傝瑙?[Community / Team 杈圭晫](docs/product/community-team-boundary.md)銆?
-
-## 鏋舵瀯杈圭晫
-
-```mermaid
-flowchart LR
-  A["Codex / Claude Code / Cursor"] --> B["CLI 鎴?stdio MCP"]
-  B --> C["MycEvo public engine"]
-  C --> D["鏈湴 workspace"]
-  D --> E["Candidate + evidence + provenance"]
-  E --> F["浜哄伐鍐崇瓥"]
+```sh
+python -m pip install pytest
+python -m pytest -q -ra -p no:cacheprovider
+python scripts/validate_arsenal_skills.py --json
+python scripts/public_release.py audit
+python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
+macOS arm64 基线覆盖公开导出树、离线 wheel 安装和 CLI 与 stdio 之间的重放。Windows、真实客户端安装、第三方求解器精度和复杂论文提取仍需单独验证。Docling 与 Typst 的端到端测试需显式配置。
 
-## 涓庣浉閭诲伐鍏风殑鍖哄埆
+## 许可、贡献与隐私
 
-- Agent runtime 璐熻矗鎵ц锛汳ycEvo 璐熻矗鏂规硶鐨勬矇娣€銆佸鏍稿拰婕旇繘銆?
-- Dify銆乶8n銆丗lowise 璐熻矗搴旂敤鎴栬嚜鍔ㄥ寲缂栨帓锛汳ycEvo 璁板綍涓轰粈涔堣鏀瑰伐浣滄祦銆佽瘉鎹槸鍚︽敮鎸佷慨鏀广€?
-- Langfuse銆丩angSmith 鍋忓悜妯″瀷涓庡簲鐢?trace锛汳ycEvo 杩樻不鐞嗛潪 LLM 璧勪骇銆佸喅绛栥€佸€欓€夊拰璺?Agent 浜ゆ帴銆?
+本发行包采用 [Apache-2.0](LICENSE)，详见 [NOTICE](NOTICE)、[许可问答](LICENSING_FAQ.md)、[商业许可说明](COMMERCIAL-LICENSE.md)和[许可来源](docs/release/license-provenance.md)。历史候选许可文本仅供独立审阅。
 
-## 鎹曡幏瀹屾暣搴?
-
-- **L0 portable锛?*浠讳綍 Agent 閮借兘浣跨敤鐨勬枃浠跺拰鍛戒护鍗忚銆?
-- **L1 verified adapter锛?*閫氳繃娴嬭瘯鐨勯厤缃垨 MCP 闆嗘垚銆?
-- **L2 native capture锛?*宸ュ叿鍘熺敓浜嬩欢鎹曡幏锛涙病鏈夋槑纭瘉鎹椂鍙睘浜?roadmap銆?
-
-涓嶈兘鎶?L0/L1 鏂囨。璺緞瀹ｄ紶鎴愬畬鏁村師鐢熸崟鑾枫€?
-
-## 寮€鍙戜笌楠岃瘉
-
-```powershell
-python -m pip install -e .
-$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
-python -m pytest -q
-```
-
-褰撳墠 Windows 鏈湴楠岃瘉鍩虹嚎涓?50 椤规祴璇曢€氳繃銆侴itHub Actions 宸插畾涔?Windows/Ubuntu銆丳ython 3.10鈥?.12銆乪ditable/wheel 鐭╅樀銆?
-
-## 璁稿彲璇?
-
-棰勬湡妯″紡鏄?**source-available锛堟簮鐮佸彲瑙侊級**锛屼笉鏄?OSI open source銆?
-
-MycEvo 浣跨敤 [Apache-2.0](LICENSE) 璁稿彲璇併€傜涓夋柟渚濊禆鍜岀礌鏉愪粛閫傜敤鍏跺師濮嬭鍙瘉锛岃瑙?[NOTICE](NOTICE) 鍜?[绗笁鏂瑰０鏄嶿(THIRD_PARTY_NOTICES.md)銆?
-
-褰撳墠涓嶈璁哄叿浣撲环鏍笺€傚弬瑙侊細
-
-- [璁稿彲璇?FAQ](LICENSING_FAQ.md)
-- [鍟嗕笟鎺堟潈璇存槑](COMMERCIAL-LICENSE.md)
-- [璁稿彲璇佹潵婧愪笌瀹℃壒闂ㄧ](docs/release/license-provenance.md)
-
-## 璐＄尞
-
-Technical Preview 闃舵娆㈣繋 Issue銆佽璁″弽棣堛€佸鐜版姤鍛娿€乤dapter proposal 鍜岄潪瀹炶川鏂囨。淇銆傝础鐚€呮巿鏉冩祦绋嬫壒鍑嗗墠锛屼笉鍚堝苟瀹炶川浠ｇ爜 PR銆傝瑙?[CONTRIBUTING.md](CONTRIBUTING.md)銆?
-
-## 瀹夊叏涓庨殣绉?
-
-涓嶈鎻愪氦绉佹湁 prompt銆佷换鍔?trace銆佸嚟鎹€佹湭鍏紑鐮旂┒銆佸師濮嬫暟鎹€佹暟鎹簱鎴栫敤鎴风粷瀵硅矾寰勩€傚弬瑙?[SECURITY.md](SECURITY.md) 鍜孾鍏紑鏂囦欢娓呭崟](docs/release/public-file-manifest.yaml)銆?
+预览期间欢迎按[贡献指南](CONTRIBUTING.md)提交复现报告、适配建议和小幅文档修正。实质性代码贡献待贡献流程获批。请遵循[安全规范](SECURITY.md)和[公开文件清单](docs/release/public-file-manifest.yaml)，不要提交私有提示词、原始数据、凭据、本机绝对路径、未发表研究或本地账本。
