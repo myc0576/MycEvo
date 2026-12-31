@@ -77,7 +77,6 @@ allow:
 ignore:
   path_markers:
     - /.git/
-    - /.mycevo/
     - /.venv/
     - /logs/
     - /.omx/
@@ -85,13 +84,23 @@ ignore:
     - __pycache__/
     - .pytest_cache/
 deny:
+  path_markers:
+    - /state/
+    - /.mycevo/
   filename_markers:
     - 冲突文件
     - conflicted copy
   extensions:
     - .env
     - .db
+    - .db-wal
+    - .db-shm
     - .sqlite
+    - .sqlite3
+    - .sqlite-wal
+    - .sqlite-shm
+    - .sqlite3-wal
+    - .sqlite3-shm
     - .pdf
     - .pptx
     - .npy

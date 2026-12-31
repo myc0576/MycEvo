@@ -38,6 +38,12 @@ The 20 runs produced 10 expected findings of each kind. Both channels verified a
 
 These checks cover individual cases. The adjoint example tests one vector pair. Mitsuba used `scalar_rgb` with seed 719. The water state and aggregate cycle balances do not resolve a full process. Cantera used methane and air with `gri30.yaml` at equilibrium, without kinetics. Jacobian supplied exact matrix operations with SymPy. SciPy supplied the singular values.
 
+### Interpreter and replay checks
+
+Adapter 1.1.0 requires a native CPython release build. The configured interpreter and its resolved path must contain no whitespace. Each probe and run uses a fresh challenge bound to the engine and CPython version. This rejects stale replies. It does not authenticate a malicious native executable. Trust the interpreter, dependencies and host configuration. On macOS and Linux, cleanup targets the worker process group and same-user descendants carrying its unique run token. A malicious descendant that clears the environment may escape cleanup.
+
+Replay checks the original environment ID, engine version, Python version, adapter version and executable digest before comparing measurements. The digest covers the resolved binary path and bytes, venv location, interpreter flags, allowed environment overrides and timeout. It does not hash every installed package. Different configuration sources can identify the same environment. A changed binding returns `replay_mismatch` with `match=false`. Earlier 1.0.0 receipts retain offline verification, but their shorter path-based digests cannot establish the new binding.
+
 ### Reproduce a live check
 
 Install the engine in a trusted, separate virtual environment. Save this example outside the repository, replacing the Python path with an absolute path. Add entries for `deepinv`, `mitsuba`, `coolprop` and `jacobian` under `environments` for the full matrix.
@@ -60,7 +66,7 @@ Set `MYCEVO_ARSENAL_BYO_CONFIG` to the file’s absolute path in both hosts befo
 
 ## Verification and limits
 
-On macOS arm64 with Python 3.12.14 the public export matched **416 files** by size, bytes and SHA-256. Each regression run reported **974 passed, 3 skipped, 0 failed**.
+On macOS arm64 with Python 3.12.14 the public export matched **416 files** by size, bytes and SHA-256. Each regression run reported **997 passed, 3 skipped, 0 failed**.
 
 | Environment | Additional checks |
 |---|---|
@@ -79,12 +85,12 @@ python -m pytest -q -ra -p no:cacheprovider
 (cd "$dest" && PYTHONPATH="$PWD/src:$PWD" python -m pytest -q -ra -p no:cacheprovider)
 ```
 
-Audit and stage should return `ok=true`, `blocked=[]` and matching file hashes. Keep private ledgers and data out of the export. Windows command wrappers, NTFS junctions and the configured Docling/Typst path were skipped. Windows execution, cross-hardware numerical reproducibility, native client installation, the remaining 12 optional profiles and broader physical accuracy remain unverified. Independent blind sign-off for this integration and formal legal approval are pending.
+Audit and stage should return `ok=true`, `blocked=[]` and matching file hashes. Audit checks credential patterns, manifest comments and personal paths. Public prefixes reject nested state directories and SQLite files. Keep private ledgers and data out of the export. The exported suite leaves no state directory. Windows command wrappers, NTFS junctions and the configured Docling/Typst path were skipped. Windows execution, cross-hardware numerical reproducibility, native client installation, the remaining 12 optional profiles and broader physical accuracy remain unverified. Independent blind sign-off for this integration and formal legal approval are pending.
 
 Human decisions, canonical promotion, handoff packages and user-state export lack stable standalone contracts. Inspection, rollback, migration and deletion remain partial. Consult `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` for licensing. This technical preview carries no publication approval.
 
 ## 中文摘要
 
-本次预览覆盖能源动力与机械工程的六个领域、14 项离线技能和 22 项工具，其中 17 项为纯标准库内置计算，5 项为隔离 BYO-Engine 适配器。上表所列引擎均在 CLI 和真实 FastMCP stdio 下实跑，20 次正反例、30 次核验与 30 次重放全部符合预期。引擎需独立安装，重放一致仍需科学审阅。
+本次预览覆盖能源动力与机械工程的六个领域、14 项离线技能和 22 项工具，其中 17 项为纯标准库内置计算，5 项为隔离 BYO-Engine 适配器。上表所列引擎均在 CLI 和真实 FastMCP stdio 下实跑，20 次正反例、30 次核验与 30 次重放全部符合预期。引擎需独立安装。重放先核对五项环境绑定，匹配后仍需科学审阅。进程隔离不提供操作系统级沙箱，不能保证清理主动移除环境变量的恶意后代进程。
 
-直接打开 `docs/showcase/index.html` 可切换中英文。macOS arm64 公开导出 416 个文件逐项一致。源码、导出树和离线 wheel 环境各 974 项通过、3 项跳过、0 项失败。Windows、跨硬件数值重现、真实客户端安装、其余 12 个可选环境和 Docling/Typst 仍需另验。本次集成尚待独立盲审签发及正式法务核准。
+直接打开 `docs/showcase/index.html` 可切换中英文。macOS arm64 公开导出 416 个文件逐项一致。源码、导出树和离线 wheel 环境各 997 项通过、3 项跳过、0 项失败。Windows、跨硬件数值重现、真实客户端安装、其余 12 个可选环境和 Docling/Typst 仍需另验。本次集成尚待独立盲审签发及正式法务核准。

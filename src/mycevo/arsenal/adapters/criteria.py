@@ -141,7 +141,9 @@ def reconstruct(tool, inputs, raw):
     return result
 
 
-def matches(original, replayed):
+def matches(original, replayed, original_binding, current_binding):
+    if original_binding != current_binding:
+        return False
     if any(original[k] != replayed[k] for k in ("finding", "controls", "witness", "criterion")):
         return False
     for name, values in original["measurements"].items():

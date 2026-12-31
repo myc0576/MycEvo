@@ -4,8 +4,8 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import hashlib
 import json
-import platform
 from importlib.metadata import version
 from pathlib import Path
 
@@ -81,13 +81,20 @@ def main():
     sys.path.append(str(site))
     request = json.load(sys.stdin)
     engine = request["engine"]
+    challenge = [request["nonce"], engine, sys.implementation.name, list(sys.version_info)]
+    proof = hashlib.sha256(json.dumps(challenge, separators=(",", ":")).encode()).hexdigest()
+
+    def reply(**fields):
+        print(json.dumps(dict(proof=proof, python_version=".".join(map(str, sys.version_info[:3])),
+                              **fields), allow_nan=False))
+
     functions = dict(deepinv=deepinv, mitsuba=mitsuba, coolprop=coolprop,
                      cantera=cantera, jacobian=jacobian)
     try:
         engine_version = version(engine)
         if engine == "jacobian":
             if version("mcp") != "2.2.0":
-                print('{"status":"incompatible"}')
+                reply(status="incompatible")
                 return
             from jacobian.math import matrices
             from scipy.linalg import svdvals
@@ -101,11 +108,10 @@ def main():
         elif engine == "cantera":
             from cantera import Solution
     except ImportError:
-        print('{"status":"missing"}')
+        reply(status="missing")
         return
     results = [functions[engine](case) for case in request["cases"]]
-    print(json.dumps(dict(engine_version=engine_version, python_version=platform.python_version(),
-                          measurements=results), allow_nan=False))
+    reply(engine_version=engine_version, measurements=results)
 
 
 if __name__ == "__main__":

@@ -9,12 +9,23 @@ from packaging.specifiers import SpecifierSet
 from . import runner
 from .runner import require
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ENGINE_VERSIONS = {
     "cantera": ">=3.1,<4", "deepinv": "~=0.5.0", "mitsuba": ">=3.9,<4",
     "coolprop": ">=7,<9", "jacobian": "~=0.23.0",
 }
 SOURCES = {"env_var", "config_file", "workspace_config"}
+IDENTITY = ("environment_id", "engine_version", "python_version", "adapter_version", "executable_digest")
+
+
+def binding(runtime):
+    return {key: runtime[key] for key in IDENTITY}
+
+
+class RuntimeDrift(ValueError):
+    def __init__(self, current):
+        super().__init__("failed")
+        self.current = binding(current)
 
 
 def _version(value):
@@ -22,14 +33,19 @@ def _version(value):
     return value
 
 
-def validate_runtime(spec, runtime):
+def validate_runtime(spec, runtime, *, recorded=False):
     require(type(runtime) is dict and set(runtime) == {
         "environment_id", "engine", "engine_version", "python_version", "adapter_version",
         "executable_digest", "config_source",
     })
     require(runtime["environment_id"] == spec["environment_id"] and runtime["engine"] == spec["engine"])
-    require(runtime["adapter_version"] == VERSION and runtime["config_source"] in SOURCES)
-    require(re.fullmatch("[0-9a-f]{16}", runtime["executable_digest"]))
+    require(runtime["config_source"] in SOURCES)
+    adapter = _version(runtime["adapter_version"])
+    require(recorded or adapter == VERSION)
+    # Old receipts remain verifiable offline, but their path-only digests
+    # cannot match the current executable binding during a live replay.
+    digest_length = 16 if recorded and adapter == "1.0.0" else 64
+    require(re.fullmatch(f"[0-9a-f]{{{digest_length}}}", runtime["executable_digest"]))
     engine_version = _version(runtime["engine_version"])
     require(engine_version in SpecifierSet(ENGINE_VERSIONS[spec["environment_id"]]))
     require(engine_version in SpecifierSet(spec["version_spec"]))
@@ -48,6 +64,9 @@ def _response(spec, config, workspace, cases):
     runtime = dict(environment_id=engine, engine=spec["engine"], config_source=config.source,
                    executable_digest=digest, adapter_version=VERSION,
                    engine_version=_version(obj["engine_version"]), python_version=_version(obj["python_version"]))
+    after = config.digest
+    if after != digest:
+        raise RuntimeDrift({**runtime, "executable_digest": after})
     try:
         validate_runtime(spec, runtime)
     except ValueError:
@@ -76,14 +95,18 @@ def evaluate(workspace, tool, inputs, spec, runtime):
 
     try:
         config = runner.configuration(spec["environment_id"], workspace)
-        require(config is not None and config.digest == runtime["executable_digest"]
-                and config.source == runtime["config_source"])
+        require(config is not None)
+        digest = config.digest
+        if digest != runtime["executable_digest"]:
+            raise RuntimeDrift({**runtime, "executable_digest": digest})
         cases = [inputs, tool["controls"]["positive"]["inputs"], tool["controls"]["negative"]["inputs"]]
         status, current, observations = _response(spec, config, workspace, cases)
-        require(status == "ready" and current == runtime)
+        if current and binding(current) != binding(runtime):
+            raise RuntimeDrift(current)
+        require(status == "ready")
         raw = dict(zip(("actual", "positive", "negative"), observations))
         return reconstruct(tool, inputs, raw)
-    except TimeoutError:
+    except (RuntimeDrift, TimeoutError):
         raise
     except Exception as exc:
         if isinstance(exc, ValueError) and str(exc) == "control_failed":

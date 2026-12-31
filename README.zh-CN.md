@@ -91,7 +91,7 @@ mycevo-arsenal-mcp --workspace-root .
 | Cantera 3.2.0 | `combustion.cantera_equilibrium_verify` | 甲烷空气定焓定压平衡、元素与焓守恒 |
 | Jacobian 0.23.0 / MCP 2.2.0 | `math.jacobian_cross_check` | 2×2 矩阵精确秩、Gram 矩阵迹与 SciPy 奇异值交叉检验 |
 
-在独立虚拟环境安装 Cantera 3.2.0，将示例路径替换为该环境解释器的绝对路径。仅使用可信配置。确认探测结果为 `ready`、计划可执行后再运行。
+在独立虚拟环境安装 Cantera 3.2.0，将示例路径替换为该环境解释器的绝对路径。请使用可信配置和原生 CPython 可执行文件。解释器路径和解析后的目标路径均不得含空白字符。确认探测结果为 `ready`、计划可执行后再运行。
 
 ```sh
 export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
@@ -101,7 +101,7 @@ mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --j
 mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json
 ```
 
-预期为 `consistent_on_tests`。将 `claimed_k` 改为 1500 后重新计划并运行，预期为 `contradicted`。沿用上文的核验和重放步骤，传入本次回执的 `data.run_id`。核验可离线执行，重放需要同一引擎环境。多引擎配置可将 `MYCEVO_ARSENAL_BYO_CONFIG` 指向[发布说明](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md)所示的本地 JSON 文件，启动 stdio 前也须设置。自备引擎不随包分发，进程隔离不提供操作系统级沙箱。
+预期为 `consistent_on_tests`。将 `claimed_k` 改为 1500 后重新计划并运行，预期为 `contradicted`。沿用上文的核验和重放步骤，传入本次回执的 `data.run_id`。核验可离线执行。重放会比对环境 ID、引擎版本、Python 版本、适配器版本及解释器与虚拟环境的摘要。仅改变配置来源可以重放，绑定不符会返回 `replay_mismatch`。多引擎配置可将 `MYCEVO_ARSENAL_BYO_CONFIG` 指向[发布说明](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md)所示的本地 JSON 文件，启动 stdio 前也须设置。自备引擎不随包分发，进程隔离不提供操作系统级沙箱，无法保证终止主动清除环境变量的恶意后代进程。
 
 以下命令仅探测 OpenFOAM 的可执行文件，并在不探测的情况下查看 Jacobian 环境声明。
 
@@ -141,7 +141,7 @@ python scripts/public_release.py audit
 python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
-macOS arm64、Python 3.12.14 实测，公开导出 416 个文件逐项匹配。源码树、导出树、离线 wheel 安装环境各 974 项通过、3 项跳过、0 项失败。11 项 CLI 与 stdio 操作一致。5 个引擎的 20 次正反例、30 次核验、30 次重放均符合预期。Windows、跨硬件数值重现、真实客户端安装、其他外部求解器和配置后的 Docling/Typst 尚待验证。本次集成仍待独立盲审和正式法务核准。
+macOS arm64、Python 3.12.14 实测，公开导出 416 个文件逐项匹配。源码树、导出树、离线 wheel 安装环境各 997 项通过、3 项跳过、0 项失败。11 项 CLI 与 stdio 操作一致。5 个引擎的 20 次正反例、30 次核验、30 次重放均符合预期。Windows、跨硬件数值重现、真实客户端安装、其他外部求解器和配置后的 Docling/Typst 尚待验证。本次集成仍待独立盲审和正式法务核准。
 
 ## 许可、贡献与隐私
 

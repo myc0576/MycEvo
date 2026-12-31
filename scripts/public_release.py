@@ -15,6 +15,17 @@ from typing import Any
 import yaml
 
 
+STATE_MARKERS = ("/state/", "/.mycevo/")
+DATABASE_EXTENSIONS = {ext + suffix for ext in (".db", ".sqlite", ".sqlite3")
+                       for suffix in ("", "-wal", "-shm", "-journal")}
+SECRET = re.compile(
+    rb"(?:gh[pousr]_|github_pat_|sk-|xox[baprs]-)[A-Za-z0-9_-]{12,}"
+    rb"|AKIA[0-9A-Z]{16}|-----BEGIN (?:[A-Z0-9-]+ )*PRIVATE KEY-----"
+    rb"|https?://[^/\s:@]+:[^/\s@]+@",
+    re.IGNORECASE,
+)
+
+
 TEXT_SUFFIXES = {
     ".cfg",
     ".css",
@@ -54,6 +65,8 @@ def is_allowed(relative: str, manifest: dict[str, Any]) -> bool:
 
 def is_ignored(relative: str, manifest: dict[str, Any]) -> bool:
     padded = f"/{relative.lower()}/"
+    if any(marker in padded for marker in STATE_MARKERS) and is_allowed(relative + "/", manifest):
+        return False
     return any(
         str(marker).lower() in padded
         for marker in (manifest.get("ignore") or {}).get("path_markers") or []
@@ -65,20 +78,43 @@ def deny_reasons(relative: str, path: Path, manifest: dict[str, Any]) -> list[st
     lowered = relative.lower()
     padded = f"/{lowered}/"
     reasons: list[str] = []
-    for marker in deny.get("path_markers") or []:
+    for marker in (*STATE_MARKERS, *(deny.get("path_markers") or [])):
         if str(marker).lower() in padded:
             reasons.append(f"denied_path_marker:{marker}")
     for marker in deny.get("filename_markers") or []:
         if str(marker).lower() in path.name.lower():
             reasons.append(f"denied_filename_marker:{marker}")
-    if path.suffix.lower() in {str(item).lower() for item in deny.get("extensions") or []}:
+    if path.suffix.lower() in DATABASE_EXTENSIONS | {str(item).lower() for item in deny.get("extensions") or []}:
         reasons.append(f"denied_extension:{path.suffix.lower()}")
     return reasons
 
 
-def content_reasons(path: Path, raw: bytes, manifest: dict[str, Any]) -> list[str]:
+def _without_marker_literals(text: str) -> str:
+    """Mask only YAML list scalars, retaining comments, siblings and line breaks."""
+    tree = yaml.compose(text, Loader=yaml.SafeLoader)
+    chars = list(text)
+    for key, node in tree.value:
+        if key.value != "deny" or not isinstance(node, yaml.MappingNode):
+            continue
+        for field, entries in node.value:
+            if field.value != "content_markers" or not isinstance(entries, yaml.SequenceNode):
+                continue
+            for item in entries.value:
+                if (isinstance(item, yaml.ScalarNode) and item.style in (None, "'", '"')
+                        and item.start_mark.index >= entries.start_mark.index
+                        and item.start_mark.line == item.end_mark.line):
+                    start, end = item.start_mark.index, item.end_mark.index
+                    chars[start:end] = " " * (end - start)
+    return "".join(chars)
+
+
+def content_reasons(path: Path, raw: bytes, manifest: dict[str, Any], *, is_manifest=False) -> list[str]:
     reasons = []
-    if re.search(rb"/(?:users|home)/", raw, re.IGNORECASE):
+    if raw.startswith(b"SQLite format 3\x00"):
+        reasons.append("sqlite_header")
+    if SECRET.search(raw):
+        reasons.append("secret_token_pattern")
+    if re.search(rb"/(?:users|home)/|[a-z]:[\\/]+users[\\/]+", raw, re.IGNORECASE):
         reasons.append("user_absolute_path")
     try:
         text = raw.decode("utf-8")
@@ -86,6 +122,8 @@ def content_reasons(path: Path, raw: bytes, manifest: dict[str, Any]) -> list[st
         if path.suffix.lower() in TEXT_SUFFIXES:
             reasons.append("non_utf8_text_candidate")
         return reasons
+    if is_manifest:
+        text = _without_marker_literals(text)
     for marker in (manifest.get("deny") or {}).get("content_markers") or []:
         if str(marker) in text:
             reasons.append(f"denied_content_marker:{marker}")
@@ -215,8 +253,7 @@ def audit(root: Path, manifest_path: Path) -> dict[str, Any]:
                 except (OSError, ValueError):
                     reasons.append("unsafe_or_unreadable_source")
                 else:
-                    if rel != manifest_rel:
-                        reasons.extend(content_reasons(path, raw, manifest))
+                    reasons.extend(content_reasons(path, raw, manifest, is_manifest=rel == manifest_rel))
             if reasons:
                 blocked.append({"path": relative, "reasons": sorted(set(reasons))})
                 continue

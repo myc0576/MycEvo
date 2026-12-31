@@ -325,11 +325,11 @@
           <h3><span class="en" lang="en">Bounded discovery</span><span class="zh" lang="zh-CN">按预算发现工具</span></h3>
           <p><span class="en" lang="en">List, search and doctor paginate compact UTF-8 JSON with <code>next_offset</code>. The 4096 B limit excludes transport framing.</span><span class="zh" lang="zh-CN">目录、搜索与环境诊断按 <code>next_offset</code> 分页。紧凑 UTF-8 JSON 限 4096 B，不含协议外壳。</span></p>
           <h3><span class="en" lang="en">Engine isolation</span><span class="zh" lang="zh-CN">引擎隔离</span></h3>
-          <p><span class="en" lang="en">A trusted host chooses the interpreter. A fixed worker measures the input and both controls in a separate process. The host evaluates the results. This provides no OS sandbox.</span><span class="zh" lang="zh-CN">可信宿主选择解释器，固定脚本在独立进程测量输入及正反例。宿主负责判定。该机制不提供操作系统沙箱。</span></p>
+          <p><span class="en" lang="en">A trusted host chooses the interpreter. A fixed worker measures the input and both controls in a separate process. The host evaluates the results. There is no OS sandbox. Descendants that clear their environment may evade cleanup.</span><span class="zh" lang="zh-CN">可信宿主选择解释器，固定脚本在独立进程测量输入及正反例。宿主负责判定。该机制不提供操作系统沙箱，无法保证清理主动移除环境变量的后代进程。</span></p>
           <h3><span class="en" lang="en">Numerical boundaries</span><span class="zh" lang="zh-CN">数值边界</span></h3>
           <p><span class="en" lang="en">Power checks retain exact fractional residuals. Spray checks compare moments and tolerances without scale drift across units.</span><span class="zh" lang="zh-CN">功率核验以精确分数保留残差。喷雾矩与容差的比较避免单位缩放引起的判定漂移。</span></p>
           <h3><span class="en" lang="en">Verify offline, replay with the engine</span><span class="zh" lang="zh-CN">离线核验，原环境重放</span></h3>
-          <p><span class="en" lang="en">Core replay matches digests. BYO replay recomputes measurements with rtol=1e-10 and atol=1e-9. Decisions must match exactly. Scientific review remains open.</span><span class="zh" lang="zh-CN">内置计算重放比对摘要。BYO 重放重新测量，按相对容差 1e-10、绝对容差 1e-9 比较，判定须完全一致。结果仍待科学审阅。</span></p>
+          <p><span class="en" lang="en">Core replay matches digests. BYO replay checks the runtime binding first, then recomputes measurements with rtol=1e-10 and atol=1e-9. Decisions must match exactly. Scientific review remains open.</span><span class="zh" lang="zh-CN">内置计算重放比对摘要。BYO 重放先比对运行环境绑定，再重新测量，按相对容差 1e-10、绝对容差 1e-9 比较，判定须完全一致。结果仍待科学审阅。</span></p>
           <h3><span class="en" lang="en">Two independent assessments</span><span class="zh" lang="zh-CN">两条独立评价轴</span></h3>
           <p><span class="en" lang="en">Method readiness depends on scope and review. Personal mastery requires human-confirmed evidence, from explaining assumptions to testing transfer.</span><span class="zh" lang="zh-CN">方法就绪度取决于适用范围与审阅。个人掌握度从解释假设到迁移检验，均需人工确认的证据。</span></p>
         </div>
@@ -373,7 +373,7 @@ mycevo-arsenal-mcp --workspace-root .</pre>
       </div>
       <div class="step" id="cantera">
         <h3>5. <span class="en" lang="en">Run Cantera in its own environment</span><span class="zh" lang="zh-CN">在独立环境运行 Cantera</span></h3>
-        <p><span class="en" lang="en">In the CLI terminal, replace the path with the absolute Python path of a Cantera 3.2.0 venv. Check for ready and an executable plan before running. Change claimed_k to 1500 for the temperature mismatch. Set the same variable before starting stdio.</span><span class="zh" lang="zh-CN">在 CLI 终端，将示例路径替换为 Cantera 3.2.0 虚拟环境的 Python 绝对路径。确认状态为 ready 且计划可执行后再运行。将 claimed_k 改为 1500 可触发温度不符的反例。启动 stdio 前也要设置同一变量。</span></p>
+        <p><span class="en" lang="en">In the CLI terminal, replace the path with the absolute CPython path of a Cantera 3.2.0 venv. Avoid whitespace in the path. Check for ready and an executable plan before running. Change claimed_k to 1500 for the temperature mismatch. Set the same variable before starting stdio.</span><span class="zh" lang="zh-CN">在 CLI 终端，将示例路径替换为 Cantera 3.2.0 虚拟环境的 CPython 绝对路径，路径不得含空白字符。确认状态为 ready 且计划可执行后再运行。将 claimed_k 改为 1500 可触发温度不符的反例。启动 stdio 前也要设置同一变量。</span></p>
         <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
         <pre>export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
 mycevo arsenal doctor --probe --environment-id cantera --json
@@ -388,7 +388,7 @@ mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --js
       <div class="scope">
         <div>
           <h3><span class="en" lang="en">Integration results</span><span class="zh" lang="zh-CN">集成验证结果</span></h3>
-          <p><span class="en" lang="en">macOS arm64 · Python 3.12.14. All 416 public files matched. The source, export and offline wheel environments each recorded 974 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed.</span><span class="zh" lang="zh-CN">macOS arm64 · Python 3.12.14。公开导出 416 个文件逐项一致。源码、导出树、离线 wheel 环境各 974 项通过、3 项跳过、0 项失败。CLI 与 stdio 的 11 项操作结果一致。</span></p>
+          <p><span class="en" lang="en">macOS arm64 · Python 3.12.14. All 416 public files matched. The source, export and offline wheel environments each recorded 997 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed.</span><span class="zh" lang="zh-CN">macOS arm64 · Python 3.12.14。公开导出 416 个文件逐项一致。源码、导出树、离线 wheel 环境各 997 项通过、3 项跳过、0 项失败。CLI 与 stdio 的 11 项操作结果一致。</span></p>
           <p><span class="en" lang="en">The 18 declarations cover 1 core and 17 optional environments. Five optional engines ran the cases above. No engine is bundled.</span><span class="zh" lang="zh-CN">18 份环境声明涵盖 1 个核心环境和 17 个可选环境。其中 5 个外部引擎已实跑上述算例。发行包不捆绑这些引擎。</span></p>
         </div>
         <div>

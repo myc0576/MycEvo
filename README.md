@@ -88,7 +88,7 @@ The 18 environment declarations cover one core and 17 optional profiles. Five en
 | Cantera 3.2.0 | `combustion.cantera_equilibrium_verify` | Methane–air HP equilibrium, element and enthalpy balances |
 | Jacobian 0.23.0 / MCP 2.2.0 | `math.jacobian_cross_check` | Exact 2×2 rank and Gram trace checked alongside SciPy SVD |
 
-Install Cantera 3.2.0 in a separate virtual environment. Replace the example path with its absolute interpreter path. Use only trusted configurations. Check for `ready` and an executable plan before running.
+Install Cantera 3.2.0 in a separate virtual environment. Replace the example path with its absolute interpreter path. Use a native CPython executable and a path without whitespace, including the resolved target. Use only trusted configurations. Check for `ready` and an executable plan before running.
 
 ```sh
 export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
@@ -98,7 +98,7 @@ mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --j
 mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json
 ```
 
-Expect `consistent_on_tests`. Change `claimed_k` to 1500 and repeat the plan and run for `contradicted`. Verify and replay as above using the new receipt’s `data.run_id`. Verification works offline. Replay needs the matching engine environment. For multiple engines, point `MYCEVO_ARSENAL_BYO_CONFIG` at a local JSON file as shown in the [release notes](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md). Configure the stdio host before launch too. Engines ship separately. Process isolation provides no OS sandbox.
+Expect `consistent_on_tests`. Change `claimed_k` to 1500 and repeat the plan and run for `contradicted`. Verify and replay as above using the new receipt’s `data.run_id`. Verification works offline. Replay checks the environment ID, engine, Python and adapter versions, and the interpreter and venv digest. Changing the configuration source alone is allowed. A different binding returns `replay_mismatch`. For multiple engines, point `MYCEVO_ARSENAL_BYO_CONFIG` at a local JSON file as shown in the [release notes](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md). Configure the stdio host before launch too. Engines ship separately. Process isolation provides no OS sandbox. Cleanup cannot guarantee termination of a malicious descendant that clears its environment.
 
 For comparison, inspect a discovery-only profile and list the Jacobian profile without probing.
 
@@ -138,7 +138,7 @@ python scripts/public_release.py audit
 python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
-On macOS arm64 with Python 3.12.14, all 416 public files matched. The source, export and offline wheel environments each recorded 974 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed. Five engines passed 20 control runs, 30 verifications and 30 replays. Windows, cross-hardware reproducibility, live client installs, other solvers and configured Docling/Typst remain unverified. Independent blind review and formal legal approval are pending for this integration.
+On macOS arm64 with Python 3.12.14, all 416 public files matched. The source, export and offline wheel environments each recorded 997 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed. Five engines passed 20 control runs, 30 verifications and 30 replays. Windows, cross-hardware reproducibility, live client installs, other solvers and configured Docling/Typst remain unverified. Independent blind review and formal legal approval are pending for this integration.
 
 ## Licensing
 

@@ -3,9 +3,12 @@
 import asyncio
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import time
+import venv
 from pathlib import Path
 
 import pytest
@@ -111,13 +114,14 @@ def isolated(monkeypatch):
         monkeypatch.delenv(f"MYCEVO_ARSENAL_ENV_{name.upper()}_PYTHON", raising=False)
 
 
+def make_venv(root):
+    venv.EnvBuilder(symlinks=True, with_pip=False).create(root)
+    return str(root / "bin/python")
+
+
 @pytest.fixture
 def launcher(tmp_path):
-    file = tmp_path / "bin" / "python"
-    file.parent.mkdir()
-    file.write_bytes(b"fixture")
-    file.chmod(0o700)
-    return str(file)
+    return make_venv(tmp_path / "venv")
 
 
 def request(engine, polarity="positive", **updates):
@@ -270,52 +274,220 @@ def test_invalid_wire(raw):
         runner.strict_object(raw)
 
 
-def worker(monkeypatch, tmp_path, source, timeout=3):
-    script = tmp_path / "fixture.py"
-    script.write_text("import sys, json, os, time\njson.load(sys.stdin)\n" + source)
-    monkeypatch.setattr(runner, "WORKER", script)
-    config = runner.Config(sys.executable, "env_var", {}, timeout)
-    return runner.execute(config, "mitsuba", [], tmp_path)
+def install_stub(launcher, source="", version="3.9.1"):
+    """Import through the real -IS worker, with only the engine dependency replaced."""
+    site = (Path(launcher).parent.parent / "lib" /
+            f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages")
+    metadata = site / "mitsuba-3.9.1.dist-info"
+    metadata.mkdir(exist_ok=True)
+    (metadata / "METADATA").write_text(f"Name: mitsuba\nVersion: {version}\n")
+    (site / "mitsuba.py").write_text("""
+import os, sys, time, signal, subprocess
+from types import SimpleNamespace
+def set_variant(variant):
+    assert variant == 'scalar_rgb'
+
+class Medium:
+    count = 0
+    def seed(self, seed): pass
+    def next_1d(self): return 0
+    def sample_interaction(self, *args):
+        self.count += 1
+        return SimpleNamespace(t=int(self.count <= 12229))
+
+def load_dict(spec): return Medium()
+def Ray3f(*args): pass
+def Point3f(*args): pass
+def Vector3f(*args): pass
+""" + source)
 
 
-def test_child_isolation(monkeypatch, tmp_path):
+def test_child_isolation(monkeypatch, tmp_path, launcher):
     monkeypatch.setenv("PRIVATE_TEST", "secret")
     monkeypatch.setenv("TMPDIR", str(tmp_path))
-    result = worker(monkeypatch, tmp_path, """
+    marker = tmp_path / "cwd"
+    install_stub(launcher, f"""
 assert sys.flags.isolated and sys.flags.no_site
-assert not {'PYTHONPATH', 'PRIVATE_TEST', 'PATH'} & os.environ.keys()
+assert not {{'PYTHONPATH', 'PRIVATE_TEST', 'PATH'}} & os.environ.keys()
 assert all(os.environ[key] == os.getcwd() for key in ('TMPDIR','HOME','MPLCONFIGDIR','DRJIT_CACHE_DIR'))
 assert os.getpid() == os.getsid(0)
-print(json.dumps(dict(cwd=os.getcwd())))
+with open({str(marker)!r}, "a") as f:
+    print(os.getcwd(), os.environ["MYCEVO_ARSENAL_RUN_TOKEN"], file=f)
 """)
-    cwd = Path(result["cwd"])
-    assert not cwd.is_relative_to(tmp_path) and not cwd.exists()
+    config = runner.Config(launcher, "env_var", {}, 3)
+    for _ in range(2):
+        runner.execute(config, "mitsuba", [], tmp_path)
+    rows = [row.split() for row in marker.read_text().splitlines()]
+    assert len({token for _, token in rows}) == 2
+    for path, token in rows:
+        assert len(bytes.fromhex(token)) >= 16
+        assert not Path(path).is_relative_to(tmp_path) and not Path(path).exists()
 
 
-@pytest.mark.parametrize("source", ["print('x' * 1048577)", "sys.exit(9)", "print('invalid')"])
-def test_bounded_pipe_and_exit(monkeypatch, tmp_path, source):
+@pytest.mark.parametrize("source", ["print('x' * 1048577)", "sys.exit(9)", "print('invalid')",
+                                    "sys.stdout.buffer.write(bytes([255]))"])
+def test_bounded_pipe_and_exit(tmp_path, launcher, source):
+    install_stub(launcher, source)
     with pytest.raises(ValueError):
-        worker(monkeypatch, tmp_path, source)
+        runner.execute(runner.Config(launcher, "env_var", {}, 3), "mitsuba", [], tmp_path)
 
 
 @pytest.mark.parametrize("crash", [False, True])
-def test_group_cleanup(tmp_path, monkeypatch, crash):
-    marker = tmp_path / "orphan"
-    source = f"""
-import signal
+@pytest.mark.parametrize("detached", [False, True])
+def test_group_cleanup(tmp_path, launcher, crash, detached):
+    marker = tmp_path / "late"
+    started = tmp_path / "started"
+    child = f"""
+import os, signal, time
 signal.signal(signal.SIGTERM, signal.SIG_IGN)
-if os.fork() == 0:
-    time.sleep(.7)
-    open({str(marker)!r}, 'w').close()
-    os._exit(0)
-if {crash}:
-    sys.exit(3)
-time.sleep(60)
+with open({str(started)!r}, 'w') as f:
+    print(os.getpid(), file=f)
+time.sleep(1.3)
+open({str(marker)!r}, 'w').close()
 """
-    with pytest.raises(ValueError if crash else TimeoutError):
-        worker(monkeypatch, tmp_path, source, timeout=.25)
-    time.sleep(.8)
+    install_stub(launcher, f"""
+def load_dict(spec):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    subprocess.Popen([sys.executable, '-ISB', '-c', {child!r}], start_new_session={detached})
+    while not os.path.exists({str(started)!r}):
+        time.sleep(.005)
+    if {crash}:
+        sys.exit(3)
+    time.sleep(60)
+""")
+    configure(tmp_path / ".mycevo/arsenal/byo_envs.json", python=launcher, timeout_s=.7)
+    result = invoke(tmp_path, "run", **request("mitsuba"))
+    assert result["code"] == ("failed" if crash else "failed_timeout")
+    assert result["data"]["finding"] == "not_evaluated" and started.is_file()
+    pid = int(started.read_text())
+    # A killed orphan may briefly remain as a zombie awaiting init.
+    status = subprocess.run(["ps", "-p", str(pid), "-o", "stat="], capture_output=True).stdout.strip()
+    assert not status or status.startswith(b"Z")
+    time.sleep(1.4)
     assert not marker.exists()
+
+
+@pytest.mark.parametrize("kind", ["direct", "symlink"])
+def test_script_cannot_be_accepted_as_python(tmp_path, monkeypatch, kind):
+    target = tmp_path / "fake/python"
+    target.parent.mkdir()
+    target.write_bytes(b"#!/bin/sh\nexit 1\n")
+    target.chmod(0o700)
+    path = target
+    if kind == "symlink":
+        path = tmp_path / "venv/bin/python"
+        path.parent.mkdir(parents=True)
+        path.symlink_to(target)
+        (path.parent.parent / "pyvenv.cfg").write_text(f"home = {target.parent}\n")
+    monkeypatch.setenv(KEY, str(path))
+    with pytest.raises(ValueError):
+        runner.configuration("mitsuba", tmp_path)
+    assert invoke(tmp_path, "run", **request("mitsuba"))["code"] == "blocked"
+
+
+@pytest.mark.parametrize("space", [" ", "\t", "\n", "\u00a0"])
+def test_whitespace_rejected_in_real_venv_paths(tmp_path, monkeypatch, space):
+    path = make_venv(tmp_path / f"venv{space}folder")
+    monkeypatch.setenv(KEY, path)
+    with pytest.raises(ValueError):
+        runner.configuration("mitsuba", tmp_path)
+
+
+def test_whitespace_in_resolved_interpreter_is_rejected(tmp_path, monkeypatch):
+    target = tmp_path / "base with spaces/python"
+    target.parent.mkdir()
+    shutil.copy(sys.executable, target)
+    path = tmp_path / "venv/bin/python"
+    path.parent.mkdir(parents=True)
+    path.symlink_to(target)
+    (path.parent.parent / "pyvenv.cfg").write_text(f"home = {target.parent}\n")
+    monkeypatch.setenv(KEY, str(path))
+    with pytest.raises(ValueError):
+        runner.configuration("mitsuba", tmp_path)
+
+
+def test_execution_requires_its_own_proof(tmp_path, launcher, monkeypatch):
+    install_stub(launcher)
+    monkeypatch.setenv(KEY, launcher)
+    exchange = runner._exchange
+
+    def missing_proof(proc, payload, timeout):
+        reply = exchange(proc, payload, timeout)
+        if json.loads(payload)["cases"]:
+            reply.pop("proof", None)
+        return reply
+
+    monkeypatch.setattr(runner, "_exchange", missing_proof)
+    result = invoke(tmp_path, "run", **request("mitsuba"))
+    assert result["code"] == "failed" and result["data"]["finding"] == "not_evaluated"
+
+
+def test_replayed_worker_reply_rejected(tmp_path, launcher, monkeypatch):
+    install_stub(launcher)
+    monkeypatch.setenv(KEY, launcher)
+    exchange = runner._exchange
+    previous = []
+
+    def stale(proc, payload, timeout):
+        reply = exchange(proc, payload, timeout)
+        previous.append(reply.copy())
+        return previous[0].copy()
+
+    monkeypatch.setattr(runner, "_exchange", stale)
+    assert invoke(tmp_path, "plan", **request("mitsuba"))["data"]["executable"]
+    assert not invoke(tmp_path, "plan", **request("mitsuba"))["data"]["executable"]
+
+
+def test_binary_digest_changes_after_in_place_replacement(tmp_path, monkeypatch):
+    path = tmp_path / "python"
+    shutil.copyfile(sys.executable, path)
+    path.chmod(0o700)
+    monkeypatch.setenv(KEY, str(path))
+    previous = runner.configuration("mitsuba", tmp_path).digest
+    with path.open("ab") as stream:
+        stream.write(b"changed")
+    assert runner.configuration("mitsuba", tmp_path).digest != previous
+
+
+@pytest.mark.parametrize("change", ["venv", "engine", "python", "adapter", "params", "during_run"])
+def test_replay_checks_binding_even_on_equal_measurements(tmp_path, configured, monkeypatch, change):
+    rid = invoke(tmp_path, "run", **request("mitsuba"))["data"]["run_id"]
+    execute = runner.execute
+
+    def changed(config, engine, cases, workspace):
+        reply = execute(config, engine, cases, workspace)
+        if change == "engine" or (change == "during_run" and cases):
+            reply["engine_version"] = "3.10.0"
+        if change == "python":
+            reply["python_version"] = "3.11.1"
+        return reply
+
+    monkeypatch.setattr(runner, "execute", changed)
+    if change == "adapter":
+        monkeypatch.setattr(protocol, "VERSION", "1.0.1")
+    if change == "venv":
+        monkeypatch.setenv(KEY, make_venv(tmp_path / "other"))
+    if change == "params":
+        configure(tmp_path / ".mycevo/arsenal/byo_envs.json", python=os.environ[KEY],
+                  env={"OMP_NUM_THREADS": "2"})
+        monkeypatch.delenv(KEY)
+    assert invoke(tmp_path, "verify", run_id=rid)["ok"]
+    result = invoke(tmp_path, "replay", run_id=rid)
+    assert result["code"] == "replay_mismatch" and result["data"]["match"] is False
+    assert result["data"]["original_runtime"] != result["data"]["current_runtime"]
+
+
+def test_real_venv_replay_allows_source_change_only(tmp_path, launcher, monkeypatch):
+    install_stub(launcher)
+    configure(tmp_path / ".mycevo/arsenal/byo_envs.json", python=launcher)
+    rid = invoke(tmp_path, "run", **request("mitsuba"))["data"]["run_id"]
+    monkeypatch.setenv(KEY, launcher)
+    assert invoke(tmp_path, "replay", run_id=rid)["data"]["match"]
+    install_stub(launcher, version="3.10.0")
+    result = invoke(tmp_path, "replay", run_id=rid)
+    assert result["code"] == "replay_mismatch" and result["data"]["match"] is False
+    install_stub(launcher, version="0.1.0")
+    assert invoke(tmp_path, "run", **request("mitsuba"))["code"] == "blocked"
 
 
 @pytest.mark.parametrize("fault", ["timeout", "crash", "extra", "text", "version", "incompatible"])

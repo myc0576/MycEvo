@@ -110,3 +110,66 @@ def test_license_candidate_matches_recorded_upstream_hash() -> None:
     assert hashlib.sha256(text.encode("utf-8")).hexdigest().upper() == (
         "919F3C042E934CE1F258C85C6F99F0AA57C34E20CCCB023DD95B0C41EBED564E"
     )
+
+
+def assert_blocked(root, manifest, name, reason):
+    out = root.parent / "export"
+    for report in (public_release.audit(root, manifest), public_release.stage(root, manifest, out)):
+        assert not report["ok"] and not report.get("staged")
+        assert any(row["path"] == name and reason in row["reasons"] for row in report["blocked"])
+    assert not out.exists()
+
+
+def release_tree(tmp_path):
+    root = tmp_path / "source"
+    manifest = root / "src/manifest.yaml"
+    write_manifest(manifest)
+    (root / "README.md").write_text("public")
+    return root, manifest
+
+
+def test_release_blocks_credentials_even_in_binary_candidates(tmp_path):
+    root, manifest = release_tree(tmp_path)
+    name = "src/fixtures.bin"
+    tokens = ["gh" + k + "_" + "x" * 36 for k in "pousr"]
+    tokens += ["github_pat_" + "x" * 82, "sk-" + "x" * 48, "sk-ant-" + "x" * 90,
+               "AKIA" + "A" * 16, "-----BEGIN " + "PRIVATE KEY-----",
+               "-----BEGIN " + "RSA PRIVATE KEY-----", "https://" + "test:fake@example.org"]
+    for token in tokens:
+        (root / name).write_bytes(b"\xff" + token.encode())
+        assert_blocked(root, manifest, name, "secret_token_pattern")
+
+
+def test_release_scans_manifest_comments_and_fields(tmp_path):
+    root, manifest = release_tree(tmp_path)
+    original = manifest.read_text()
+    assert public_release.audit(root, manifest)["ok"]
+    for path in ("/" + "Users/test", "/" + "home/test", "C:" + r"\Users\test"):
+        for text in (original + "# " + path, original + "note: " + path,
+                     original.replace("PRIVATE_ROOT", "PRIVATE_ROOT  # " + path)):
+            manifest.write_text(text)
+            assert_blocked(root, manifest, "src/manifest.yaml", "user_absolute_path")
+    manifest.write_text(original + "# ghp_" + "x" * 36)
+    assert_blocked(root, manifest, "src/manifest.yaml", "secret_token_pattern")
+    manifest.write_text(original + "# PRIVATE_ROOT")
+    assert_blocked(root, manifest, "src/manifest.yaml", "denied_content_marker:PRIVATE_ROOT")
+
+
+def test_release_rejects_nested_runtime_data_and_disguised_sqlite(tmp_path):
+    root, manifest = release_tree(tmp_path)
+    # An ignore hint must not turn a denied entry in a public prefix into success.
+    manifest.write_text(manifest.read_text().replace("__pycache__/", "/.mycevo/"))
+    for part in ("state", ".mycevo"):
+        name = f"src/subdir/{part}/entry.json"
+        file = root / name
+        file.parent.mkdir(parents=True)
+        file.write_text("{}")
+        assert_blocked(root, manifest, name, f"denied_path_marker:/{part}/")
+        file.unlink()
+    for ext in (".db", ".sqlite3", ".sqlite", ".db-shm", ".db-wal", ".sqlite3-wal"):
+        name = "src/ledger" + ext.upper()
+        (root / name).write_bytes(b"")
+        assert_blocked(root, manifest, name, "denied_extension:" + ext)
+        (root / name).unlink()
+    (root / "src/cache.dat").write_bytes(b"SQLite format 3\x00" + bytes(100))
+    assert_blocked(root, manifest, "src/cache.dat", "sqlite_header")

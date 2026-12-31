@@ -241,7 +241,7 @@ def _plan(tool_id: str, inputs: J, workspace: Path, *, recorded: J | None = None
             # Offline integrity verification validates the original binding. It
             # must never launch the current engine or trust a recorded command.
             runtime, = recorded["runtime"]
-            protocol.validate_runtime(env, runtime)
+            protocol.validate_runtime(env, runtime, recorded=True)
             reason = "ready"
         checks = [runtime] if runtime else []
         ready = reason == "ready"
@@ -464,7 +464,20 @@ def _review(workspace: Path, action: str, run_id: str) -> J:
         return _envelope("verified", {**data, "integrity_ok": True, "controls_ok": True})
     byo = plan.tool["implementation"] == "byo_adapter"
     if byo:
+        from .adapters import protocol
+
+        recorded = protocol.binding(plan.public["runtime"])
+
+        def mismatch(current: J) -> J:
+            return _envelope("replay environment changed", {
+                "run_id": run_id, "finding": "not_evaluated", "match": False,
+                "original_runtime": recorded, "current_runtime": protocol.binding(current),
+            }, "replay_mismatch")
+
         plan = _plan(plan.tool["tool_id"], plan.inputs, workspace)
+        runtime = plan.public["runtime"]
+        if runtime and protocol.binding(runtime) != recorded:
+            return mismatch(runtime)
         if not plan.public["executable"]:
             reason = plan.public["reason"]
             code = reason if reason in ("failed", "failed_timeout") else "blocked"
@@ -474,6 +487,8 @@ def _review(workspace: Path, action: str, run_id: str) -> J:
     except Exception as exc:
         if not byo:
             raise
+        if isinstance(exc, protocol.RuntimeDrift):
+            return mismatch(exc.current)
         return _envelope("replay failed", {"run_id": run_id, "finding": "not_evaluated"}, _code(exc))
     original = ledger.digest(result)
     current = ledger.digest(replayed)
@@ -481,7 +496,7 @@ def _review(workspace: Path, action: str, run_id: str) -> J:
     if byo:
         from .adapters.criteria import matches
 
-        match = matches(result, replayed)
+        match = matches(result, replayed, recorded, protocol.binding(runtime))
         data.update(original_metrics=result["metrics"], replayed_metrics=replayed["metrics"],
                     replayed_finding=replayed["finding"], runtime=plan.public["runtime"])
     return _envelope("replayed" if match else "replay mismatch", {
