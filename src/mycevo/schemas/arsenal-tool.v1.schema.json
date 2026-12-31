@@ -140,6 +140,7 @@
     "implementation": {
       "enum": [
         "builtin",
+        "byo_adapter",
         "bridge_plan"
       ]
     }

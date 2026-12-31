@@ -137,6 +137,10 @@ def _project(action: str, source: J) -> J:
     keys = (("environment_id", "profile", "engine", "status", "version", "reason", "capabilities")
             if action == "doctor" else ("tool_id", "title", "domain", "environment_id", "implementation"))
     row = {key: source[key] for key in keys}
+    if action == "doctor":
+        for key in ("engine_version", "python_version", "adapter_version", "executable_digest", "config_source"):
+            if key in source:
+                row[key] = source[key]
     if _size(row) <= MAX_ROW:
         return row
 
@@ -208,7 +212,7 @@ class _Plan:
     claim_id: str
 
 
-def _plan(tool_id: str, inputs: J) -> _Plan:
+def _plan(tool_id: str, inputs: J, workspace: Path, *, recorded: J | None = None) -> _Plan:
     from . import catalog, contracts, environment, ledger
 
     tool = catalog.describe(tool_id)
@@ -225,18 +229,36 @@ def _plan(tool_id: str, inputs: J) -> _Plan:
         len(checks) == 1 and checks[0]["environment_id"] == env_id
         and checks[0]["profile"] == "core" and checks[0]["status"] == "ready"
     )
+    reason = "ready" if ready else ("unavailable" if allowed else "plan_only")
+    byo = tool["implementation"] == "byo_adapter"
+    if byo:
+        from .adapters import protocol, runner
+
+        _require(env["profile"] == "byo" and runner.TOOLS.get(env_id) == tool_id, "blocked")
+        if recorded is None:
+            reason, runtime = protocol.probe(env, workspace)
+        else:
+            # Offline integrity verification validates the original binding. It
+            # must never launch the current engine or trust a recorded command.
+            runtime, = recorded["runtime"]
+            protocol.validate_runtime(env, runtime)
+            reason = "ready"
+        checks = [runtime] if runtime else []
+        ready = reason == "ready"
     bindings = {
         "tool_id": tool_id, "tool_version": tool["version"], "scope": tool["scope"],
         "tool_digest": ledger.digest(tool), "input_digest": ledger.digest(inputs),
         "environment": env, "environment_digest": ledger.digest(env),
         "runtime": checks, "implementation": tool["implementation"],
-        "implementation_version": __version__, "policy": "builtin-core-v1", "bindings": {},
+        "implementation_version": __version__, "policy": "byo-v1" if byo else "builtin-core-v1", "bindings": {},
     }
     public = {
         "tool_id": tool_id, "tool_version": tool["version"], "plan_digest": ledger.digest(bindings),
         "environment_id": env_id, "executable": ready, "side_effects": tool["side_effects"],
-        "reason": "ready" if ready else ("unavailable" if allowed else "plan_only"),
+        "reason": reason,
     }
+    if byo:
+        public["runtime"] = runtime
     claim_id = ledger.digest({key: bindings[key] for key in (
         "tool_id", "tool_version", "scope", "input_digest"
     )})
@@ -266,6 +288,13 @@ def _witness(plan: _Plan, result: J, evaluation_ref: str) -> J:
 def _check_result(plan: _Plan, result: J) -> None:
     from . import builtins
 
+    if plan.tool["implementation"] == "byo_adapter":
+        from .adapters.criteria import reconstruct
+        from .contracts import canonical
+
+        expected = reconstruct(plan.tool, plan.inputs, result["measurements"])
+        _require(canonical(result) == canonical(expected), "integrity_error")
+        return
     check = builtins.recompute(plan.tool["tool_id"], plan.inputs, result)
     _require(check["controls_ok"] is True, "control_failed")
     for name, expected in (("positive", "consistent_on_tests"), ("negative", "contradicted")):
@@ -322,15 +351,28 @@ def _unknown_ref(workspace: Path, plan: _Plan, index: int, question: J, *, creat
     return ref
 
 
-def _run(workspace: Path, plan: _Plan, plan_digest: str | None) -> J:
-    from . import builtins, contracts, ledger
+def _evaluate(workspace: Path, plan: _Plan) -> J:
+    if plan.tool["implementation"] == "byo_adapter":
+        from .adapters import protocol
 
+        return protocol.evaluate(workspace, plan.tool, plan.inputs, plan.bindings["environment"],
+                                 plan.public["runtime"])
+    from . import builtins
+
+    return builtins.evaluate(plan.tool["tool_id"], plan.inputs)
+
+
+def _run(workspace: Path, plan: _Plan, plan_digest: str | None) -> J:
+    from . import contracts, ledger
+
+    if plan.public["reason"] in ("failed", "failed_timeout"):
+        return _envelope("probe failed", {"finding": "not_evaluated"}, plan.public["reason"])
     _require(plan_digest is None or plan_digest == plan.public["plan_digest"], "blocked")
     _require(plan.public["executable"], "blocked")
     run_id = uuid4().hex
     failure = None
     try:
-        result = builtins.evaluate(plan.tool["tool_id"], plan.inputs)
+        result = _evaluate(workspace, plan)
         _check_result(plan, result)
     except Exception as exc:
         # Do not publish a scientific finding when computation or its controls fail.
@@ -387,9 +429,11 @@ def _verify(workspace: Path, run_id: str) -> tuple[_Plan, J]:
         evaluation = ledger.get_evidence(workspace, evidence[0])
         _require(evaluation["kind"] == "evaluation", "integrity_error")
         result = evaluation["result"]
-        plan = _plan(receipt["tool_id"], evaluation["inputs"])
-        _require(plan.public["executable"], "integrity_error")
         provenance = ledger.get_evidence(workspace, receipt["provenance_ref"])
+        plan = _plan(receipt["tool_id"], evaluation["inputs"], workspace, recorded=provenance)
+        _require(plan.public["executable"], "integrity_error")
+        if plan.tool["implementation"] == "byo_adapter":
+            _require(set(evaluation) == {"kind", "inputs", "result"}, "integrity_error")
         created_at = provenance["created_at"]
         _require(datetime.fromisoformat(created_at).tzinfo == timezone.utc, "integrity_error")
         expected = _provenance(plan, run_id, result, created_at)
@@ -412,16 +456,34 @@ def _verify(workspace: Path, run_id: str) -> tuple[_Plan, J]:
 
 
 def _review(workspace: Path, action: str, run_id: str) -> J:
-    from . import builtins, ledger
+    from . import ledger
 
     plan, result = _verify(workspace, run_id)
     data = {"run_id": run_id, "finding": result["finding"]}
     if action == "verify":
         return _envelope("verified", {**data, "integrity_ok": True, "controls_ok": True})
-    replayed = builtins.evaluate(plan.tool["tool_id"], plan.inputs)
+    byo = plan.tool["implementation"] == "byo_adapter"
+    if byo:
+        plan = _plan(plan.tool["tool_id"], plan.inputs, workspace)
+        if not plan.public["executable"]:
+            reason = plan.public["reason"]
+            code = reason if reason in ("failed", "failed_timeout") else "blocked"
+            return _envelope("replay unavailable", {"run_id": run_id, "finding": "not_evaluated"}, code)
+    try:
+        replayed = _evaluate(workspace, plan)
+    except Exception as exc:
+        if not byo:
+            raise
+        return _envelope("replay failed", {"run_id": run_id, "finding": "not_evaluated"}, _code(exc))
     original = ledger.digest(result)
     current = ledger.digest(replayed)
     match = original == current
+    if byo:
+        from .adapters.criteria import matches
+
+        match = matches(result, replayed)
+        data.update(original_metrics=result["metrics"], replayed_metrics=replayed["metrics"],
+                    replayed_finding=replayed["finding"], runtime=plan.public["runtime"])
     return _envelope("replayed" if match else "replay mismatch", {
         **data, "match": match, "original_digest": original, "replayed_digest": current,
     }, "ok" if match else "replay_mismatch")
@@ -436,17 +498,17 @@ def _dispatch(action: str, p: J, workspace: Path) -> J:
     if action in ("list", "search"):
         from . import catalog
 
-        rows = catalog.list_tools() if action == "list" else catalog.search(p["query"], domain=p["domain"])
+        rows = catalog.search("") if action == "list" else catalog.search(p["query"], domain=p["domain"])
         return _page(action, rows, p["offset"], p["limit"])
     if action == "doctor":
         from . import environment
 
-        rows = environment.doctor(probe=p["probe"], environment_id=p["environment_id"])
+        rows = environment.doctor(probe=p["probe"], environment_id=p["environment_id"], workspace=workspace)
         return _page(action, rows, p["offset"], p["limit"])
     if action == "describe":
         return _describe(**p)
     if action in ("plan", "run"):
-        plan = _plan(p["tool_id"], p["inputs"])
+        plan = _plan(p["tool_id"], p["inputs"], workspace)
         if action == "plan":
             return _envelope("plan", plan.public)
         return _run(workspace, plan, p["plan_digest"])

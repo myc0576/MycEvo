@@ -40,7 +40,7 @@ def create_server(*, workspace: Path) -> FastMCP:
     @server.tool
     def arsenal_doctor(probe: bool = False, environment_id: str | None = None,
                        offset: int = 0, limit: int = 10) -> J:
-        """Check environment readiness without installing or launching engines."""
+        """Check readiness. Explicit probes may launch isolated BYO workers."""
         return call("doctor", probe=probe, environment_id=environment_id, offset=offset, limit=limit)
 
     @server.tool
@@ -50,7 +50,7 @@ def create_server(*, workspace: Path) -> FastMCP:
 
     @server.tool
     def arsenal_run_builtin(tool_id: str, inputs: J, plan_digest: str | None = None) -> J:
-        """Execute an allowed core diagnostic and commit a pending-review receipt."""
+        """Execute a core or configured BYO diagnostic and commit a pending-review receipt."""
         return call("run", tool_id=tool_id, inputs=inputs, plan_digest=plan_digest)
 
     @server.tool
@@ -74,7 +74,7 @@ def create_server(*, workspace: Path) -> FastMCP:
 
     @server.tool
     def arsenal_replay_bundle(run_id: str) -> J:
-        """Verify and independently replay a committed run offline."""
+        """Verify and rerun a committed diagnostic with its required engine."""
         return call("replay", run_id=run_id)
 
     @server.tool

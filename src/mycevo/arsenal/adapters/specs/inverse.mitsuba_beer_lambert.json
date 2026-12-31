@@ -1,0 +1,252 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "inverse.mitsuba_beer_lambert",
+  "version": "1.0.0",
+  "title": "Mitsuba pure absorption slab",
+  "domain": "inverse-optics",
+  "problem": "Does the claim pass Mitsuba pure absorption slab?",
+  "scope": "scalar_rgb, unit slab at normal incidence, homogeneous extinction tau, zero albedo, 32768 free flights, independent sampler seed 719. Replay uses rtol=1e-10, atol=1e-9 on measurements and exact decisions.",
+  "limitations": [
+    "Absolute MC and claimed transmission errors against exp(-tau) must each be <= atol. Sampling uncertainty limits small tolerances."
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "tau": {
+        "type": "number",
+        "minimum": 0.0001,
+        "maximum": 20
+      },
+      "claimed_transmission": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "atol": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 0.1
+      }
+    },
+    "required": [
+      "tau",
+      "claimed_transmission",
+      "atol"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted"
+        ]
+      },
+      "summary": {
+        "type": "string"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "const": "violations"
+          },
+          "operator": {
+            "const": "le"
+          },
+          "threshold": {
+            "const": 0
+          },
+          "unit": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "measurements": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "$ref": "#/$defs/raw"
+          },
+          "positive": {
+            "$ref": "#/$defs/raw"
+          },
+          "negative": {
+            "$ref": "#/$defs/raw"
+          }
+        },
+        "required": [
+          "actual",
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              },
+              "metric_value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "metric_value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "const": []
+      }
+    },
+    "required": [
+      "finding",
+      "summary",
+      "metrics",
+      "criterion",
+      "measurements",
+      "controls",
+      "witness",
+      "unknowns"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "raw": {
+        "type": "object",
+        "properties": {
+          "escaped": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "escaped"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "tau": 1,
+        "claimed_transmission": 0.36787944117144233,
+        "atol": 0.02
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "tau": 1,
+        "claimed_transmission": 0.8,
+        "atol": 0.02
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "mitsuba",
+  "side_effects": [
+    "read_workspace",
+    "write_workspace",
+    "spawn_process"
+  ],
+  "implementation": "byo_adapter"
+}

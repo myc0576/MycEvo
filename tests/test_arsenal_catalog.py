@@ -16,12 +16,20 @@ DOMAINS = {
     "uq-verification": ["uq.sensitivity_audit", "verification.solver_pareto"],
 }
 
+ADAPTERS = {
+    "inverse-optics": ["inverse.deepinv_adjoint_verify", "inverse.mitsuba_beer_lambert"],
+    "combustion": ["combustion.cantera_equilibrium_verify"],
+    "thermo-heat": ["thermo.coolprop_cycle_verify"],
+    "verification-uq": ["math.jacobian_cross_check"],
+}
+
 
 def test_catalog_search_and_copy_isolation(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     specs = catalog.list_tools()
     assert [s["tool_id"] for s in specs] == sorted(k for ids in DOMAINS.values() for k in ids)
-    for domain, keys in DOMAINS.items():
+    for domain in DOMAINS.keys() | ADAPTERS.keys():
+        keys = DOMAINS.get(domain, []) + ADAPTERS.get(domain, [])
         assert [s["tool_id"] for s in catalog.search("", domain=domain)] == sorted(keys)
     assert catalog.search("ADJOINT DOT")[0]["tool_id"] == "inverse.check_adjoint_dot_test"
     assert catalog.search("energy", domain="fluids") == []

@@ -7,9 +7,11 @@
   "target": "CoolProp",
   "version_spec": "",
   "capabilities": [
-    "fluid-properties"
+    "fluid-properties",
+    "thermo.coolprop_cycle_verify"
   ],
   "limitations": [
-    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+    "Isolated execution requires CoolProp>=7,<9.",
+    "Independent cycle totals, no path model. Require state errors <= 1e-5 K and 1e-4 J/kg/K, balance <= 1e-6 J/kg, entropy generation >= -1e-9 J/kg/K."
   ]
 }

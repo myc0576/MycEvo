@@ -85,6 +85,8 @@ def validate(kind: str, value: J) -> None:
             for control in value["controls"].values():
                 validator.validate(control["inputs"])
         elif kind == "environment":
+            if len(value["environment_id"].encode("utf-8")) > 128:
+                raise ValueError("invalid_input")
             SpecifierSet(value["version_spec"])
     except (TypeError, ValueError, SchemaError, ValidationError, RecursionError, Unresolvable):
         raise ValueError("invalid_input") from None
@@ -95,11 +97,20 @@ def resources(kind: str) -> dict[str, J]:
     """Read only installed resources. Public callers receive separate copies."""
     root = files("mycevo.arsenal").joinpath("specs", kind + "s")
     records = {}
-    for path in sorted(root.iterdir(), key=lambda entry: entry.name):
+    paths = list(root.iterdir())
+    if kind == "tool":
+        paths.extend(files("mycevo.arsenal.adapters").joinpath("specs").iterdir())
+    for path in sorted(paths, key=lambda entry: entry.name):
         if path.name.endswith(".json"):
             record = json.loads(path.read_text(encoding="utf-8"))
             validate(kind, record)
             key = record[kind + "_id"]
+            if kind == "tool" and record["implementation"] == "byo_adapter":
+                from .adapters.runner import TOOLS
+
+                if (TOOLS.get(record["environment_id"]) != key or
+                        set(record["side_effects"]) != {"read_workspace", "write_workspace", "spawn_process"}):
+                    raise ValueError("invalid_input")
             if path.name != key + ".json" or key in records:
                 raise ValueError("invalid_input")
             records[key] = record

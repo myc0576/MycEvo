@@ -7,9 +7,11 @@
   "target": "deepinv",
   "version_spec": "",
   "capabilities": [
-    "inverse-imaging"
+    "inverse-imaging",
+    "inverse.deepinv_adjoint_verify"
   ],
   "limitations": [
-    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+    "Isolated execution requires DeepInverse~=0.5.0.",
+    "A single probe cannot certify an adjoint. Require dot error <= atol, residual decrease, nonnegative solution and FP64 host agreement."
   ]
 }

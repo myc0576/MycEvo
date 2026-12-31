@@ -7,9 +7,11 @@
   "target": "cantera",
   "version_spec": "",
   "capabilities": [
-    "combustion"
+    "combustion",
+    "combustion.cantera_equilibrium_verify"
   ],
   "limitations": [
-    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+    "Isolated execution requires Cantera>=3.1,<4.",
+    "No kinetic or heat loss model. Absolute elemental error <= 1e-8, enthalpy error <= 0.1 J/kg and temperature error <= atol_k."
   ]
 }

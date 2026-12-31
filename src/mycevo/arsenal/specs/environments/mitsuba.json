@@ -7,9 +7,11 @@
   "target": "mitsuba",
   "version_spec": "",
   "capabilities": [
-    "forward-rendering"
+    "forward-rendering",
+    "inverse.mitsuba_beer_lambert"
   ],
   "limitations": [
-    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+    "Isolated execution requires Mitsuba>=3.9,<4.",
+    "Absolute MC and claimed transmission errors against exp(-tau) must each be <= atol. Sampling uncertainty limits small tolerances."
   ]
 }

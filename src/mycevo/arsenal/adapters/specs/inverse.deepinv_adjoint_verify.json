@@ -1,0 +1,362 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "inverse.deepinv_adjoint_verify",
+  "version": "1.0.0",
+  "title": "DeepInverse FP64 adjoint and Landweber check",
+  "domain": "inverse-optics",
+  "problem": "Does the claim pass DeepInverse FP64 adjoint and Landweber check?",
+  "scope": "2x2 real operator, one dot test and eight nonnegative Landweber steps from zero, step 1/max(1,||A||_F²). Replay uses rtol=1e-10, atol=1e-9 on measurements and exact decisions.",
+  "limitations": [
+    "A single probe cannot certify an adjoint. Require dot error <= atol, residual decrease, nonnegative solution and FP64 host agreement."
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "a": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -10,
+            "maximum": 10
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "adjoint": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": -10,
+            "maximum": 10
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 10
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "y": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": -10,
+          "maximum": 10
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "atol": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 0.0001
+      }
+    },
+    "required": [
+      "a",
+      "adjoint",
+      "x",
+      "y",
+      "atol"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted"
+        ]
+      },
+      "summary": {
+        "type": "string"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "const": "violations"
+          },
+          "operator": {
+            "const": "le"
+          },
+          "threshold": {
+            "const": 0
+          },
+          "unit": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "measurements": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "$ref": "#/$defs/raw"
+          },
+          "positive": {
+            "$ref": "#/$defs/raw"
+          },
+          "negative": {
+            "$ref": "#/$defs/raw"
+          }
+        },
+        "required": [
+          "actual",
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              },
+              "metric_value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "metric_value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "const": []
+      }
+    },
+    "required": [
+      "finding",
+      "summary",
+      "metrics",
+      "criterion",
+      "measurements",
+      "controls",
+      "witness",
+      "unknowns"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "raw": {
+        "type": "object",
+        "properties": {
+          "lhs": {
+            "type": "number"
+          },
+          "rhs": {
+            "type": "number"
+          },
+          "initial": {
+            "type": "number"
+          },
+          "final": {
+            "type": "number"
+          },
+          "minimum": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "lhs",
+          "rhs",
+          "initial",
+          "final",
+          "minimum"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "a": [
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "adjoint": [
+          [
+            2,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "x": [
+          1,
+          2
+        ],
+        "y": [
+          3,
+          2
+        ],
+        "atol": 1e-10
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "a": [
+          [
+            2,
+            1
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "adjoint": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "x": [
+          1,
+          2
+        ],
+        "y": [
+          3,
+          2
+        ],
+        "atol": 1e-10
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "deepinv",
+  "side_effects": [
+    "read_workspace",
+    "write_workspace",
+    "spawn_process"
+  ],
+  "implementation": "byo_adapter"
+}

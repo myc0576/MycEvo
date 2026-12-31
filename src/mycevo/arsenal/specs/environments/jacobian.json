@@ -7,9 +7,11 @@
   "target": "jacobian",
   "version_spec": "",
   "capabilities": [
-    "math-catalog"
+    "math-catalog",
+    "math.jacobian_cross_check"
   ],
   "limitations": [
-    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+    "Isolated execution requires Jacobian~=0.23.0.",
+    "Requires mcp==2.2.0 in this venv. Descending singular values, absolute error <= 1e-8. Rank must match exactly."
   ]
 }

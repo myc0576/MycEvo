@@ -1,0 +1,308 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "combustion.cantera_equilibrium_verify",
+  "version": "1.0.0",
+  "title": "Cantera HP methane equilibrium",
+  "domain": "combustion",
+  "problem": "Does the claim pass Cantera HP methane equilibrium?",
+  "scope": "CH4 and air (O2:N2 = 1:3.76), gri30.yaml HP equilibrium. Check H/O/N/C mass fractions, enthalpy and claimed flame temperature. Replay uses rtol=1e-10, atol=1e-9 on measurements and exact decisions.",
+  "limitations": [
+    "No kinetic or heat loss model. Absolute elemental error <= 1e-8, enthalpy error <= 0.1 J/kg and temperature error <= atol_k."
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "temperature_k": {
+        "type": "number",
+        "minimum": 250,
+        "maximum": 1200
+      },
+      "pressure_pa": {
+        "type": "number",
+        "minimum": 50000,
+        "maximum": 2000000
+      },
+      "phi": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 2
+      },
+      "claimed_k": {
+        "type": "number",
+        "minimum": 100,
+        "maximum": 6000
+      },
+      "atol_k": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 50
+      }
+    },
+    "required": [
+      "temperature_k",
+      "pressure_pa",
+      "phi",
+      "claimed_k",
+      "atol_k"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted"
+        ]
+      },
+      "summary": {
+        "type": "string"
+      },
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "const": "violations"
+          },
+          "operator": {
+            "const": "le"
+          },
+          "threshold": {
+            "const": 0
+          },
+          "unit": {
+            "const": "count"
+          }
+        },
+        "required": [
+          "metric",
+          "operator",
+          "threshold",
+          "unit"
+        ],
+        "additionalProperties": false
+      },
+      "measurements": {
+        "type": "object",
+        "properties": {
+          "actual": {
+            "$ref": "#/$defs/raw"
+          },
+          "positive": {
+            "$ref": "#/$defs/raw"
+          },
+          "negative": {
+            "$ref": "#/$defs/raw"
+          }
+        },
+        "required": [
+          "actual",
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "observed_finding": {
+                "enum": [
+                  "consistent_on_tests",
+                  "contradicted"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              }
+            },
+            "required": [
+              "expected_finding",
+              "observed_finding",
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "positive",
+          "negative"
+        ],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z_]+$"
+              },
+              "metric_value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "metric_value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "const": []
+      }
+    },
+    "required": [
+      "finding",
+      "summary",
+      "metrics",
+      "criterion",
+      "measurements",
+      "controls",
+      "witness",
+      "unknowns"
+    ],
+    "additionalProperties": false,
+    "$defs": {
+      "raw": {
+        "type": "object",
+        "properties": {
+          "initial_h": {
+            "type": "number"
+          },
+          "final_h": {
+            "type": "number"
+          },
+          "initial_H": {
+            "type": "number"
+          },
+          "final_H": {
+            "type": "number"
+          },
+          "initial_O": {
+            "type": "number"
+          },
+          "final_O": {
+            "type": "number"
+          },
+          "initial_N": {
+            "type": "number"
+          },
+          "final_N": {
+            "type": "number"
+          },
+          "initial_C": {
+            "type": "number"
+          },
+          "final_C": {
+            "type": "number"
+          },
+          "equilibrium_k": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "initial_h",
+          "final_h",
+          "initial_H",
+          "final_H",
+          "initial_O",
+          "final_O",
+          "initial_N",
+          "final_N",
+          "initial_C",
+          "final_C",
+          "equilibrium_k"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "temperature_k": 300,
+        "pressure_pa": 101325,
+        "phi": 1,
+        "claimed_k": 2225.52,
+        "atol_k": 1
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "temperature_k": 300,
+        "pressure_pa": 101325,
+        "phi": 1,
+        "claimed_k": 1500,
+        "atol_k": 1
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "cantera",
+  "side_effects": [
+    "read_workspace",
+    "write_workspace",
+    "spawn_process"
+  ],
+  "implementation": "byo_adapter"
+}

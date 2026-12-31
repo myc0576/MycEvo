@@ -13,8 +13,10 @@ from .methods import check_dimensions
 J = dict[str, Any]
 
 
-def list_tools() -> list[J]:
-    return deepcopy(list(resources("tool").values()))
+def list_tools(*, include_adapters: bool = False) -> list[J]:
+    """Keep the offline Python enumeration safe for callers of builtins.evaluate."""
+    return deepcopy([spec for spec in resources("tool").values()
+                     if include_adapters or spec["implementation"] != "byo_adapter"])
 
 
 def describe(tool_id: str) -> J:
@@ -28,21 +30,24 @@ def search(query: str, *, domain: str | None = None) -> list[J]:
         raise ValueError("invalid_input")
     terms = query.casefold().split()
     matches = []
-    for spec in resources("tool").values():
+    for spec in list_tools(include_adapters=True):
         if domain is not None and domain != spec["domain"]:
             continue
         text = " ".join(spec[k] for k in ("tool_id", "title", "domain", "problem", "scope"))
         if all(term in text.casefold() for term in terms):
-            matches.append(deepcopy(spec))
+            matches.append(spec)
     return matches
 
 
 def validate_inputs(tool_id: str, inputs: J) -> None:
     if type(tool_id) is not str or len(canonical(inputs)) > 65536:
         raise ValueError("invalid_input")
-    schema = resources("tool")[tool_id]["input_schema"]
+    tool = resources("tool")[tool_id]
+    schema = tool["input_schema"]
     if not Draft202012Validator(schema).is_valid(inputs):
         raise ValueError("invalid_input")
+    if tool["implementation"] == "byo_adapter":
+        return  # Fixed dimensions in the closed input schemas.
     try:
         check_dimensions(tool_id, inputs)
     except (ArithmeticError, TypeError, ValueError, IndexError):
