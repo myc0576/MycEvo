@@ -1,9 +1,10 @@
 """Equal-ratio GCI, droplet moments and two-component flow modes."""
 
 from cmath import sqrt as complex_sqrt
+from fractions import Fraction
 from math import dist, fsum, log, sqrt
 
-from .common import checks, indexed, residual
+from .common import checks, indexed, json_number, residual
 from .linalg import dot, fit, mv, svd, transpose
 
 
@@ -36,21 +37,24 @@ def convergence(d):
     return checks(**m)
 
 
-def spray(d):
-    active = [(x, w) for x, w in zip(d["diameters"], d["weights"]) if w]
-    scale = max(x for x, _ in active)
-    if all(x == scale for x, _ in active):
-        d32 = scale
-    else:
-        # Normalize in the reported unit. Volume weights already include x³.
-        bins = [(x / scale, w) for x, w in active]
+def spray_d32(d):
+    # The public units are decimal powers of ten. Use the round-trip JSON
+    # spelling so a change of SI prefix cannot introduce a binary scale error.
+    second = third = Fraction(0)
+    for diameter, weight in zip(d["diameters"], d["weights"], strict=True):
+        x, n = Fraction(str(diameter)), Fraction(str(weight))
         if d["basis"] == "volume":
-            ratio = fsum(w for x, w in bins) / fsum(w / x for x, w in bins)
-        else:
-            ratio = fsum(w * x**3 for x, w in bins) / fsum(w * x**2 for x, w in bins)
-        d32 = scale * ratio
+            n /= x**3
+        second += n * x**2
+        third += n * x**3
+    return third / second
+
+
+def spray(d):
+    d32 = spray_d32(d)
     unit = d["diameter_unit"]
-    m = dict(d32=d32, d32_m=d32 / {"um": 1e6, "mm": 1e3, "m": 1}[unit])
+    metres = d32 / {"um": 1000000, "mm": 1000, "m": 1}[unit]
+    m = dict(d32=json_number(d32), d32_m=json_number(metres))
     if "phase" in d:
         phase = d["phase"]
         rho, mu = phase["rho_l"], phase["mu_l"]
@@ -58,7 +62,7 @@ def spray(d):
         m.update(we_g=phase["rho_g"] * phase["relative_m_s"]**2 * length / sigma,
                  oh_l=mu / sqrt(rho * sigma * length),
                  re_l=rho * phase["liquid_m_s"] * length / mu)
-    return residual("moment_error", abs(d32 - d["reported_d32"]), d["atol"], unit,
+    return residual("moment_error", abs(d32 - Fraction(str(d["reported_d32"]))), Fraction(str(d["atol"])), unit,
                     "moment_mismatch", **m)
 
 

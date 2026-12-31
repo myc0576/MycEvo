@@ -347,3 +347,50 @@ def test_invalid_mass_is_rejected_before_plan_and_run(tmp_path, mass, tol):
         assert response["code"] == "invalid_input"
     assert not (tmp_path / ".mycevo").exists()
     assert _standalone(tmp_path, "fem-rigid-mode-audit", inputs, 2)["code"] == "invalid_input"
+
+
+@pytest.mark.parametrize("offset", [2**53, 2**100, 10**300])
+@pytest.mark.parametrize("loss", [0, 1])
+def test_exact_power_balance_with_large_integer_offsets(offset, loss):
+    y = run(POWER, in_w=offset+1, out_w=offset, loss_w=loss, atol_w=0)
+    assert y["metrics"]["residual_w"] == 1 - loss
+    assert type(y["metrics"]["residual_w"]) is int
+    assert y["finding"] == (YES if loss else NO)
+
+
+def test_power_comparison_does_not_round_residual_to_threshold():
+    y = run(POWER, in_w=1, out_w=2, loss_w=2**-55, atol_w=1)
+    assert y["finding"] == NO and y["metrics"]["code"] == "power_nonclosure"
+
+
+@pytest.mark.parametrize("unit,scale", [("m", .001), ("mm", 1), ("um", 1000)])
+@pytest.mark.parametrize("basis,weights", [("number", [15, 3]), ("volume", [15, 81])])
+@pytest.mark.parametrize("report,tolerance", [(2, 0), (1.875, .125)])
+def test_exact_spray_boundary_across_units(tmp_path, unit, scale, basis, weights, report, tolerance):
+    payload = dict(diameters=[.875*scale, 2.625*scale], weights=weights, basis=basis,
+                   diameter_unit=unit, reported_d32=report*scale, atol=tolerance*scale)
+    m = _check_both(tmp_path, "spray-spectrum-audit", SPRAY, payload, YES)
+    assert m["d32"] == 2*scale and m["moment_error"] == tolerance*scale
+    if tolerance:
+        payload["atol"] = math.nextafter(payload["atol"], 0)
+        _check_both(tmp_path, "spray-spectrum-audit", SPRAY, payload, NO)
+
+
+def test_spray_residual_uses_unrounded_moment(tmp_path):
+    # 5/3 and its nearest binary64 representation differ despite identical display.
+    payload = dict(diameters=[1, 2], weights=[2, 1], basis="number", diameter_unit="mm",
+                   reported_d32=5/3, atol=0)
+    m = _check_both(tmp_path, "spray-spectrum-audit", SPRAY, payload, NO)
+    assert m["moment_error"] > 0
+
+
+@pytest.mark.parametrize("clone_all", [False, True])
+def test_duplicate_geometry_with_new_node_ids(tmp_path, clone_all):
+    vertices = [[0, 0, 0], [1, 0, 0], [0, 2, 0], [0, 0, 3]]
+    points = vertices + (vertices if clone_all else [vertices[-1]])
+    other = [7, 6, 5, 4] if clone_all else [0, 1, 2, 4]
+    payload = dict(points=points, cells=[[0, 1, 2, 3], other], length_unit="m",
+                   volume_check=dict(expected_m3=2, atol_m3=0))
+    m = _check_both(tmp_path, "cad-mesh-quality", CAD, payload, NO)
+    assert m["code"] == "duplicate_element" and m["worst_cell"] == 1
+    assert "volume_m3" not in m

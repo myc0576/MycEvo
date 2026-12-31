@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import sys
 from dataclasses import dataclass
-from math import fsum, sqrt
+from fractions import Fraction
+from math import sqrt
 
 SKILL = "spray-spectrum-audit"
 TOOL = "fluids.spray_spectrum"
@@ -18,20 +19,36 @@ LIMIT = 'Truncation, depth of field and missing small droplets bias the moments.
 @dataclass(frozen=True)
 class Observation:
     metric: str
-    threshold: float
+    threshold: float | Fraction
     unit: str
     metrics: dict
     inconclusive: bool = False
+    exact_value: Fraction | None = None
+
+    @property
+    def within_bound(self):
+        if self.exact_value is not None:
+            return self.exact_value <= Fraction(self.threshold)
+        return self.value <= self.threshold
 
     @property
     def value(self):
         return self.metrics[self.metric]
 
 
+def json_number(value):
+    """Round only for display. Integral values retain every digit."""
+    if isinstance(value, Fraction):
+        return value.numerator if value.denominator == 1 else float(value)
+    return value
+
+
 def residual(name, value, threshold, unit, code, *, inconclusive=False, **metrics):
+    exact = value if isinstance(value, Fraction) else None
+    failed = exact > Fraction(threshold) if exact is not None else value > threshold
     return Observation(name, threshold, unit,
-                       {name: value, "code": code if inconclusive or value > threshold else "ok", **metrics},
-                       inconclusive)
+                       {name: json_number(value), "code": code if inconclusive or failed else "ok", **metrics},
+                       inconclusive, exact)
 
 
 def require(condition: bool) -> None:
@@ -43,21 +60,24 @@ def _same(*vectors):
     require(len({len(v) for v in vectors}) == 1)
 
 
-def spray(d):
-    active = [(x, w) for x, w in zip(d["diameters"], d["weights"]) if w]
-    scale = max(x for x, _ in active)
-    if all(x == scale for x, _ in active):
-        d32 = scale
-    else:
-        # Normalize in the reported unit. Volume weights already include x³.
-        bins = [(x / scale, w) for x, w in active]
+def spray_d32(d):
+    # The public units are decimal powers of ten. Use the round-trip JSON
+    # spelling so a change of SI prefix cannot introduce a binary scale error.
+    second = third = Fraction(0)
+    for diameter, weight in zip(d["diameters"], d["weights"], strict=True):
+        x, n = Fraction(str(diameter)), Fraction(str(weight))
         if d["basis"] == "volume":
-            ratio = fsum(w for x, w in bins) / fsum(w / x for x, w in bins)
-        else:
-            ratio = fsum(w * x**3 for x, w in bins) / fsum(w * x**2 for x, w in bins)
-        d32 = scale * ratio
+            n /= x**3
+        second += n * x**2
+        third += n * x**3
+    return third / second
+
+
+def spray(d):
+    d32 = spray_d32(d)
     unit = d["diameter_unit"]
-    m = dict(d32=d32, d32_m=d32 / {"um": 1e6, "mm": 1e3, "m": 1}[unit])
+    metres = d32 / {"um": 1000000, "mm": 1000, "m": 1}[unit]
+    m = dict(d32=json_number(d32), d32_m=json_number(metres))
     if "phase" in d:
         phase = d["phase"]
         rho, mu = phase["rho_l"], phase["mu_l"]
@@ -65,7 +85,7 @@ def spray(d):
         m.update(we_g=phase["rho_g"] * phase["relative_m_s"]**2 * length / sigma,
                  oh_l=mu / sqrt(rho * sigma * length),
                  re_l=rho * phase["liquid_m_s"] * length / mu)
-    return residual("moment_error", abs(d32 - d["reported_d32"]), d["atol"], unit,
+    return residual("moment_error", abs(d32 - Fraction(str(d["reported_d32"]))), Fraction(str(d["atol"])), unit,
                     "moment_mismatch", **m)
 
 
@@ -146,7 +166,7 @@ def audit(inputs):
     metrics = observation.metrics
     if observation.inconclusive:
         finding = "inconclusive"
-    elif observation.value > observation.threshold:
+    elif not observation.within_bound:
         finding = "contradicted"
     else:
         finding = "consistent_on_tests"
@@ -170,7 +190,7 @@ def audit(inputs):
         "backend": "service" if receipt else "standalone", "Evidence": evidence,
         "Unknowns": [{"item": LIMIT, "scope": SCOPE}],
         "Falsification": [{"observed": defect, "code": metrics["code"],
-                           "metric": observation.metric, "threshold": observation.threshold,
+                           "metric": observation.metric, "threshold": json_number(observation.threshold),
                            "unit": observation.unit, "value": observation.value}],
     }
     if receipt:

@@ -16,6 +16,7 @@ from mycevo import __version__
 J = dict[str, Any]
 MAX_INPUT = 64 * 1024
 MAX_RESPONSE = 4096
+MAX_ROW = 1024
 DIRECT_UNKNOWNS = 4
 REQUEST_ERRORS = {"invalid_input", "not_found", "blocked", "revision_conflict"}
 ERRORS = REQUEST_ERRORS | {
@@ -120,21 +121,56 @@ def _is_ref(value: Any) -> bool:
     return isinstance(value, str) and bool(re.fullmatch("sha256:[0-9a-f]{64}", value))
 
 
+def _preview(text: str, budget: int) -> str:
+    """Bound the escaped JSON payload, cutting only between Unicode characters."""
+    lo, hi = 0, min(len(text), budget)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(compact(text[:mid]).encode("utf-8")) - 2 <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    return text[:lo]
+
+
+def _project(action: str, source: J) -> J:
+    keys = (("environment_id", "profile", "engine", "status", "version", "reason", "capabilities")
+            if action == "doctor" else ("tool_id", "title", "domain", "environment_id", "implementation"))
+    row = {key: source[key] for key in keys}
+    if _size(row) <= MAX_ROW:
+        return row
+
+    # Keep identifiers readable while shrinking free text and capability lists.
+    # At 64 encoded bytes per field even all seven truncation flags fit.
+    for cap in (512, 256, 128, 64):
+        preview = {}
+        for key, value in row.items():
+            if isinstance(value, list):
+                entries = []
+                for item in value:
+                    short = _preview(item, cap)
+                    if len(compact([*entries, short]).encode("utf-8")) > cap:
+                        break
+                    entries.append(short)
+                preview[key] = entries
+            elif isinstance(value, str):
+                budget = cap if key in ("reason", "title") else min(cap, 128)
+                preview[key] = _preview(value, budget)
+            else:
+                preview[key] = value  # Optional version may be null.
+            if preview[key] != value:
+                preview[key + "_truncated"] = True
+        if _size(preview) <= MAX_ROW:
+            return preview
+    raise ValueError("invalid_input")
+
+
 def _page(action: str, rows: list[J], offset: int, limit: int) -> J:
     items: list[J] = []
     data = {"items": items, "total": len(rows), "next_offset": None}
     response = _envelope(action, data)
     for index in range(offset, min(offset + limit, len(rows))):
-        row = rows[index]
-        if action != "doctor":
-            row = {key: row[key] for key in (
-                "tool_id", "title", "domain", "environment_id", "implementation"
-            )}
-            # Bound legacy/unchecked projections, including JSON escape expansion.
-            # Keep the original catalog entry intact for paged describe.
-            if len(compact(row["title"]).encode("utf-8")) > 1024:
-                row["title"] = row["title"].encode("utf-8")[:512].decode("utf-8", errors="ignore")
-                row["title_truncated"] = True
+        row = _project(action, rows[index])
         items.append(row)
         data["next_offset"] = index + 1 if index + 1 < len(rows) else None
         if _size(response) > MAX_RESPONSE:

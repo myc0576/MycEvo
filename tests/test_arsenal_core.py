@@ -209,6 +209,9 @@ def test_runner_rejects_symlink_replacement_before_and_after(tmp_path, declarati
     (tmp_path / "outside/out").write_text("secret")
     with pytest.raises(RunnerPolicyError):
         _run(tmp_path, "Path('build').symlink_to('outside', target_is_directory=True)", [declaration])
+    # A rejected run cannot install its link. Test a pre-existing one separately.
+    assert not (tmp_path / "build").is_symlink()
+    (tmp_path / "build").symlink_to("outside", target_is_directory=True)
     with pytest.raises(RunnerPolicyError):
         _run(tmp_path, "pass", [declaration])
 
@@ -246,3 +249,59 @@ def test_timeout_descendant_cannot_supply_the_next_runs_output(tmp_path):
     second = _run(tmp_path, "import time; time.sleep(1.2)", paths=["x"], timeout=3)
     assert second["status"] == "failed_missing_output" and second["outputs"] == []
     assert not (tmp_path / "x").exists()
+
+
+@pytest.mark.parametrize("keep_token", [True, False])
+def test_detached_grandchild_cannot_claim_next_output(tmp_path, keep_token):
+    leaf = "import time; time.sleep(.85); open('x','w').write('previous')"
+    middle = ("import os, subprocess, sys, time; env=os.environ.copy(); "
+              + ("" if keep_token else "env.pop('MYCEVO_RUNNER_TOKEN'); ")
+              + f"subprocess.Popen([sys.executable, '-c', {leaf!r}], env=env, "
+                "start_new_session=True); time.sleep(1.3)")
+    top = f"import subprocess,sys,time; subprocess.Popen([sys.executable,'-c',{middle!r}]); time.sleep(1.3)"
+    first = _run(tmp_path, top, ["x"], timeout=.35)
+    assert first["status"] == "failed_timeout" and not first["outputs"]
+    second = _run(tmp_path, "import time; time.sleep(1.2)", ["x"], timeout=3)
+    assert second["status"] == "failed_missing_output" and not second["outputs"]
+    assert not (tmp_path / "x").exists()
+
+
+@pytest.mark.parametrize("ending,status", [
+    ("raise SystemExit(7)", "failed_nonzero_exit"),
+    ("import time; time.sleep(4)", "failed_timeout"),
+    ("pass", "failed_missing_output"),
+])
+def test_no_partial_publish_after_failed_run(tmp_path, ending, status):
+    (tmp_path / "x").write_text("original")
+    result = _run(tmp_path, "Path('x').write_text('edited'); Path('extra').touch(); " + ending,
+                  ["x", "y"], timeout=.4)
+    assert result["status"] == status and not result["outputs"]
+    assert (tmp_path / "x").read_text() == "original" and not (tmp_path / "extra").exists()
+
+
+def test_only_declared_changes_leave_the_run_directory(tmp_path):
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    script, source, dest = [workspace / name for name in ("script.py", "input", "output")]
+    source.write_text("input data")
+    (workspace / "alias").symlink_to(tmp_path / "outside")
+    (tmp_path / "outside").write_text("not mirrored")
+    script.write_text("""
+import os, sys, json
+from pathlib import Path
+assert not Path("alias").exists()
+assert Path(os.environ["MYCEVO_RUNNER_WORKSPACE"]) == Path.cwd()
+Path(sys.argv[2]).write_text(Path(sys.argv[1]).read_text() + "!")
+Path(sys.argv[1]).write_text("modified")
+print(json.dumps([str(Path.cwd()), os.environ["MYCEVO_RUNNER_TOKEN"]]))
+""")
+    previous = None
+    for _ in range(2):
+        result = run_subprocess(workspace=workspace, command=[sys.executable, str(script), str(source), str(dest)],
+                                allowed_subprocesses=[sys.executable], write_paths=["output"], write_allowlist=["output"])
+        directory, token = json.loads(result["stdout"])
+        assert not Path(directory).is_relative_to(workspace) and not Path(directory).exists()
+        assert token and token != previous
+        assert result["status"] == ("failed_stale_output" if previous else "executed_unverified")
+        assert source.read_text() == "input data" and dest.read_text() == "input data!"
+        previous = token

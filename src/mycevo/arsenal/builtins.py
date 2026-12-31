@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 from . import catalog
 from .contracts import canonical
 from .methods import combustion, fluids, inverse, mechanics, thermal, verification
-from .methods.common import Observation
+from .methods.common import Observation, json_number
 from .methods.replay import reconstruct
 
 J = dict[str, Any]
@@ -51,13 +51,13 @@ def _eval_once(tool_id: str, inputs: J) -> tuple[str, Observation]:
     observation = _measure(tool_id, inputs)
     if observation.inconclusive:
         return "inconclusive", observation
-    passed = observation.value <= observation.threshold
+    passed = observation.within_bound
     return ("consistent_on_tests" if passed else "contradicted"), observation
 
 
 def _report(spec, inputs, observation, finding, controls):
     criterion = dict(metric=observation.metric, operator="le",
-                     threshold=observation.threshold, unit=observation.unit)
+                     threshold=json_number(observation.threshold), unit=observation.unit)
     witness = None
     if finding == "contradicted":
         witness = dict(inputs=deepcopy(inputs), metric_value=observation.value)
@@ -89,7 +89,7 @@ def _recheck(tool_id: str, inputs: J) -> tuple[str, Observation]:
     observation = reconstruct(tool_id, inputs, _measure(tool_id, inputs))
     if observation.inconclusive:
         return "inconclusive", observation
-    failed = observation.metrics[observation.metric] > observation.threshold
+    failed = not observation.within_bound
     return ("contradicted" if failed else "consistent_on_tests"), observation
 
 

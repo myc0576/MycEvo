@@ -229,3 +229,42 @@ def test_title_contract_and_oversized_projection_preserve_detail(monkeypatch, tm
         if page["next_offset"] is None:
             break
     assert json.loads(raw)["title"] == "热" * 1500
+
+
+@pytest.mark.parametrize("field", ["tool_id", "environment_id", "domain"])
+def test_index_contract_rejects_long_identifiers_and_domains(field):
+    from mycevo.arsenal import catalog, contracts
+
+    spec = catalog.list_tools()[0]
+    contracts.validate("tool", {**spec, field: "a"*128})
+    for value in ["a"*129, "测"*43, "domaincheck"+"测"*1500]:
+        with pytest.raises(ValueError, match="invalid_input"):
+            contracts.validate("tool", {**spec, field: value})
+
+
+@pytest.mark.parametrize("action", ["list", "search", "doctor"])
+def test_all_projection_fields_have_bounded_escaped_bytes(call, action, monkeypatch):
+    wide = ('测🔥"\\\n' + chr(1)) * 1500
+    base = d.doctor()[0] if action == "doctor" else d.TOOL
+    row = {key: wide for key in base}
+    if action == "doctor":
+        row["capabilities"] = [wide] * 100
+    name = "environment_id" if action == "doctor" else "tool_id"
+    rows = [{**row, name: str(i) + wide} for i in range(12)]
+    monkeypatch.setattr(d, "list_tools" if action == "list" else action, lambda *a, **kw: rows)
+    seen = []
+    while True:
+        params = {"query": "测"} if action == "search" else {}
+        result = call(action, offset=len(seen), limit=100, **params)
+        assert result["ok"] and result["data"]["items"]
+        for item in result["data"]["items"]:
+            assert len(service.compact(item).encode()) <= 1024
+            assert item[name].startswith(str(len(seen))) and item[name+"_truncated"]
+            for field, value in item.items():
+                if isinstance(value, str):
+                    assert rows[len(seen)][field].startswith(value)
+            seen.append(item)
+        if result["data"]["next_offset"] is None:
+            break
+        assert result["data"]["next_offset"] == len(seen)
+    assert len(seen) == len(rows)

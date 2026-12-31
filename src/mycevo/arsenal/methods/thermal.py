@@ -1,5 +1,6 @@
 """Steady power, thermodynamic cycle, wall and battery balances."""
 
+from fractions import Fraction
 from math import fsum
 
 from .common import checks, indexed, residual
@@ -7,7 +8,7 @@ from .linalg import dot
 
 
 def power(d):
-    value = abs(fsum((d["in_w"], -d["out_w"], -d["loss_w"])))
+    value = abs(Fraction(d["in_w"]) - Fraction(d["out_w"]) - Fraction(d["loss_w"]))
     return residual("residual_w", value, d["atol_w"], "W", "power_nonclosure")
 
 

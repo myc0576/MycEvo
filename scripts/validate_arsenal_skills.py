@@ -1,10 +1,14 @@
-"""Check the offline source distribution without importing any plugin code."""
+"""Check the offline distribution and run allowlisted demos in isolated interpreters."""
 import argparse
 import ast
 import json
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -121,6 +125,12 @@ def skill(path, ids):
                 for action in ("doctor", "plan", "run", "verify", "replay")), "missing command")
     require(all(x in match[2] for x in [tool, code, "--demo good", "--demo bad", "--input"]),
             "skill example")
+    bindings = [line.split(". ", 1)[0].removesuffix(".") for line in match[2].splitlines()
+                if re.search(r"\]\(assets/(?:good|bad)\.json\)", line)]
+    require(bindings == [
+        "- [Control](assets/good.json) exits 0 with `consistent_on_tests`",
+        f"- [Counterexample](assets/bad.json) exits 3 with `contradicted` and `{code}`",
+    ], "demo documentation must bind good/bad to the expected exit, finding and code")
     tree = ast.parse((path / "scripts/check.py").read_text(encoding="utf-8"))
     constants = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)}
     require({name, tool, code} <= constants, "script binding")
@@ -157,8 +167,28 @@ def catalog(root, ids):
     require(seen == ids.keys() | SMOKE, "missing tool declaration")
 
 
+def standalone(path, label, expected_exit):
+    # Copy only the reviewed entry point and its data. Do not expose the
+    # caller's environment, cwd, user site or project imports to the demo.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for name in ("scripts/check.py", "assets/good.json", "assets/bad.json"):
+            (root / name).parent.mkdir(exist_ok=True)
+            shutil.copyfile(path / name, root / name)
+        env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ}
+        env.update(HOME=tmp, TMPDIR=tmp, TEMP=tmp, TMP=tmp, PATH=os.defpath)
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-IS", "scripts/check.py", "--demo", label, "--json"],
+                cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+            )
+        except subprocess.TimeoutExpired:
+            raise ValueError(f"standalone {label} timed out") from None
+        require(proc.returncode == expected_exit, f"standalone {label} must exit {expected_exit}")
+        return json.loads(proc.stdout, object_pairs_hook=unique)
+
+
 def check_demos(path, examples):
-    # Only the built-in evaluator is trusted. Never import a skill script.
     from mycevo.arsenal.builtins import evaluate
 
     tool, _, code = SKILLS[path.name]
@@ -168,6 +198,13 @@ def check_demos(path, examples):
         require(result["finding"] == finding, f"{label}.json must produce {finding}")
         if label == "bad":
             require(code and result["metrics"]["code"] == code, f"bad.json must produce {code}")
+        local = standalone(path, label, 0 if label == "good" else 3)
+        require(local["tool_id"] == tool and local["skill_id"] == path.name
+                and local["backend"] == "standalone" and local["finding"] == finding,
+                f"standalone {label} must produce {finding}")
+        expected = result["metrics"]["code"]
+        require(local["Falsification"][0]["code"] == expected,
+                f"standalone {label} must produce {expected}")
 
 
 def plugins(root):
@@ -243,7 +280,7 @@ def validate(root=ROOT):
         if (root / item).exists():
             check(root / item, check_private)
     check(root / "src/mycevo/arsenal/specs/tools", catalog, ids)
-    if (root / "src/mycevo/arsenal").is_dir() and not errors:
+    if not errors:
         for name, (tool, _, _) in SKILLS.items():
             check(root / "skills" / name, check_demos, ids[tool][0])
     return {"ok": not errors, "errors": errors, "skill_count": groups["skills"],

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -137,8 +138,7 @@ def test_export_excludes_private_history(exported):
         content = (root / rel).read_bytes().lower()
         assert b"-".join([b"sc", b"nmt"]) not in content, rel
         assert b"_".join([b"sc", b"nmt"]) not in content, rel
-        assert not any(b"551" in line and b"session" in line
-                       and b"72" in line for line in content.splitlines()), rel
+        assert not re.search(rb"\b\d+\b[^\n]*\bsessions?\b[^\n]*\b\d+\b", content), rel
 
 
 def test_local_encoding_repairs_are_explicit_and_text_only(tmp_path, monkeypatch):
@@ -221,3 +221,30 @@ def test_stage_rechecks_sources_before_writing(tmp_path, monkeypatch, change):
     result = public_release.stage(root, manifest, tmp_path / "out")
     assert not result["ok"] and result["blocked"] and not result["staged"]
     assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("case", ["doc_good", "doc_bad", "doc_code", "script_code", "script_exit"])
+def test_skill_documentation_and_standalone_must_agree(exported, case):
+    root, _ = exported
+    file = "SKILL.md" if case.startswith("doc") else "scripts/check.py"
+    path = root / "skills/cfd-grid-convergence" / file
+    original = path.read_text()
+    if case == "script_code":
+        changed = (original.replace("oscillatory_sequence", "__TEMP__")
+                   .replace("nonpositive_order", "oscillatory_sequence")
+                   .replace("__TEMP__", "nonpositive_order"))
+    else:
+        before, after = {
+            "doc_good": ("exits 0 with `consistent_on_tests`", "exits 3 with `contradicted`"),
+            "doc_bad": ("exits 3 with `contradicted`", "exits 0 with `consistent_on_tests`"),
+            "doc_code": ("and `oscillatory_sequence`.", "and `other`. See oscillatory_sequence."),
+            "script_exit": ('"contradicted": 3', '"contradicted": 0'),
+        }[case]
+        changed = original.replace(before, after)
+    assert changed != original
+    try:
+        path.write_text(changed)
+        report = command(root, "validate_arsenal_skills", "--json", expected=1)
+        assert not report["ok"] and any("cfd-grid-convergence" in e for e in report["errors"])
+    finally:
+        path.write_text(original)

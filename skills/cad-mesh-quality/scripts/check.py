@@ -65,13 +65,17 @@ def _cross(a, b):
 def mesh(d):
     points = d["points"]
     faces, centers, determinants, ratios = {}, [], [], []
-    seen = set()
+    seen, geometry = set(), set()
     for i, cell in enumerate(d["cells"]):
         key = tuple(sorted(cell))
-        if key in seen:
+        nodes = [points[j] for j in cell]
+        # Python compares int and float coordinates by value without rounding
+        # distinct large integer coordinates to the same binary64 number.
+        vertices = tuple(sorted(map(tuple, nodes)))
+        if key in seen or vertices in geometry:
             return checks("duplicate_element", worst_cell=i)
         seen.add(key)
-        nodes = [points[j] for j in cell]
+        geometry.add(vertices)
         a, b, c = [_diff(v, nodes[0]) for v in nodes[1:]]
         determinants.append(dot(a, _cross(b, c)))
         edges = [dist(u, v) for u, v in combinations(nodes, 2)]

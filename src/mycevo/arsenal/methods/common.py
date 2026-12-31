@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any
 
 J = dict[str, Any]
@@ -11,20 +12,36 @@ J = dict[str, Any]
 @dataclass(frozen=True)
 class Observation:
     metric: str
-    threshold: float
+    threshold: float | Fraction
     unit: str
     metrics: J
     inconclusive: bool = False
+    exact_value: Fraction | None = None
+
+    @property
+    def within_bound(self):
+        if self.exact_value is not None:
+            return self.exact_value <= Fraction(self.threshold)
+        return self.value <= self.threshold
 
     @property
     def value(self):
         return self.metrics[self.metric]
 
 
+def json_number(value):
+    """Round only for display. Integral values retain every digit."""
+    if isinstance(value, Fraction):
+        return value.numerator if value.denominator == 1 else float(value)
+    return value
+
+
 def residual(name, value, threshold, unit, code, *, inconclusive=False, **metrics):
+    exact = value if isinstance(value, Fraction) else None
+    failed = exact > Fraction(threshold) if exact is not None else value > threshold
     return Observation(name, threshold, unit,
-                       {name: value, "code": code if inconclusive or value > threshold else "ok", **metrics},
-                       inconclusive)
+                       {name: json_number(value), "code": code if inconclusive or failed else "ok", **metrics},
+                       inconclusive, exact)
 
 
 def checks(code=None, *, inconclusive=False, **metrics):

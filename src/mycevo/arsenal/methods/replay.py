@@ -5,9 +5,11 @@ matrix and domain calculations, but derives the decision separately from
 the evaluation wrapper, including the polarity of compound tests.
 """
 
+from fractions import Fraction
 from math import fsum
 
-from .common import J, Observation
+from .common import J, Observation, json_number
+from .fluids import spray_d32
 
 
 def _compound_failure(key: str, d: J, m: J) -> bool:
@@ -37,7 +39,9 @@ def _compound_failure(key: str, d: J, m: J) -> bool:
                  m["projection_gap"] <= d["atol"]))
     if key == "mechanics.cad_mesh_quality":
         cells = {tuple(sorted(cell)) for cell in d["cells"]}
-        return (len(cells) != len(d["cells"]) or m["det_j"] <= 0 or m["code"] == "nonmanifold_face" or
+        vertices = {tuple(sorted(tuple(d["points"][i]) for i in cell)) for cell in cells}
+        return (len(cells) != len(d["cells"]) or len(vertices) != len(cells) or
+                m["det_j"] <= 0 or m["code"] == "nonmanifold_face" or
                 ("volume_check" in d and m["volume_error_m3"] > d["volume_check"]["atol_m3"]))
     if key == "mechanics.fem_rigid_mode":
         return (any(v > d["atol"] for k, v in m.items() if k.startswith("rigid_error_")) or
@@ -55,7 +59,7 @@ def reconstruct(key: str, d: J, raw: Observation) -> Observation:
     m = raw.metrics.copy()
     if key == "energy.balance":
         metric, bound, unit = "residual_w", d["atol_w"], "W"
-        value = abs(fsum((d["in_w"], -d["out_w"], -d["loss_w"])))
+        value = abs(Fraction(d["in_w"]) - Fraction(d["out_w"]) - Fraction(d["loss_w"]))
     elif key == "mechanics.force_balance":
         metric, bound, unit = "residual_n", d["atol_n"], "N"
         value = abs(fsum(d["forces_n"]))
@@ -69,8 +73,8 @@ def reconstruct(key: str, d: J, raw: Observation) -> Observation:
         metric, bound, unit = "max_residual_w_m2", d["atol_w_m2"], "W/m2"
         value = max(abs(v) for k, v in m.items() if k.startswith(("local_w_m2_", "global_w_m2")))
     elif key == "fluids.spray_spectrum":
-        metric, bound, unit = "moment_error", d["atol"], d["diameter_unit"]
-        value = abs(d["reported_d32"] - m["d32"])
+        metric, bound, unit = "moment_error", Fraction(str(d["atol"])), d["diameter_unit"]
+        value = abs(Fraction(str(d["reported_d32"])) - spray_d32(d))
     elif key == "fluids.modal_audit":
         metric, bound, unit = "max_error", d["atol"], "1"
         value = 0 if raw.inconclusive else max(m["orthogonality"], m["fit_error"], m["prediction_error"])
@@ -82,5 +86,6 @@ def reconstruct(key: str, d: J, raw: Observation) -> Observation:
     else:
         metric, bound, unit = "violations", 0, "1"
         value = int(not raw.inconclusive and _compound_failure(key, d, m))
-    m[metric] = value
-    return Observation(metric, bound, unit, m, raw.inconclusive)
+    m[metric] = json_number(value)
+    return Observation(metric, bound, unit, m, raw.inconclusive,
+                       value if isinstance(value, Fraction) else None)
