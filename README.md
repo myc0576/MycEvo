@@ -13,10 +13,10 @@ MycEvo keeps a local record of how a research method changes across Codex, Claud
 ```text
 14 skills in 6 domains ── python -IS ──► standalone checks
         │ same controls
-CLI + FastMCP stdio ──► unified service + schema checks ──► 17 deterministic kernels
-                        │                                   │
-                        └─ BYO-Engine discovery              └─ SQLite evidence + replay
-                           separate solver process              unknowns + counterexamples
+CLI + FastMCP stdio ──► unified service + schema checks ──► 22 tools
+                           ├─ 17 standard-library kernels
+                           └─ 5 isolated BYO-Engine adapters
+Both paths ──► SQLite evidence ──► verification, replay, unknowns and counterexamples
 ```
 
 ### Run the controls offline
@@ -78,14 +78,36 @@ mycevo-arsenal-mcp --workspace-root .
 
 ### Bring your own engine
 
-Keep each solver or SDK in a separate process with its own interpreter and lockfile. For example, configure OpenFOAM in its own shell and expose its `foamVersion` executable on the probing shell’s PATH. Run the solver independently and export quantities with units, mesh order and solver version.
+The 18 environment declarations cover one core and 17 optional profiles. Five engines ran positive and negative controls over both CLI and real FastMCP stdio. The other 12 optional profiles have no live results here. The skill index lists possible pairings. The table below shows the tested adapters.
+
+| Tested engine | Tool ID | Scope |
+|---|---|---|
+| DeepInverse 0.5.0 | `inverse.deepinv_adjoint_verify` | 2×2 adjoint identity and eight projected Landweber steps |
+| Mitsuba 3.9.1 | `inverse.mitsuba_beer_lambert` | Scalar absorption through a slab, 32,768 samples |
+| CoolProp 8.2.0 | `thermo.coolprop_cycle_verify` | Water state round trip and two-reservoir cycle balances |
+| Cantera 3.2.0 | `combustion.cantera_equilibrium_verify` | Methane–air HP equilibrium, element and enthalpy balances |
+| Jacobian 0.23.0 / MCP 2.2.0 | `math.jacobian_cross_check` | Exact 2×2 rank and Gram trace checked alongside SciPy SVD |
+
+Install Cantera 3.2.0 in a separate virtual environment. Replace the example path with its absolute interpreter path. Use only trusted configurations. Check for `ready` and an executable plan before running.
+
+```sh
+export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
+mycevo arsenal doctor --probe --environment-id cantera --json
+inputs='{"temperature_k":300,"pressure_pa":101325,"phi":1,"claimed_k":2225.52,"atol_k":1}'
+mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+```
+
+Expect `consistent_on_tests`. Change `claimed_k` to 1500 and repeat the plan and run for `contradicted`. Verify and replay as above using the new receipt’s `data.run_id`. Verification works offline. Replay needs the matching engine environment. For multiple engines, point `MYCEVO_ARSENAL_BYO_CONFIG` at a local JSON file as shown in the [release notes](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md). Configure the stdio host before launch too. Engines ship separately. Process isolation provides no OS sandbox.
+
+For comparison, inspect a discovery-only profile and list the Jacobian profile without probing.
 
 ```sh
 mycevo arsenal doctor --probe --environment-id openfoam --json
 mycevo arsenal doctor --environment-id jacobian --json
 ```
 
-At the MVP baseline, `--probe` reads visible package metadata or locates executables. It cannot inspect arbitrary virtual environments. A profile can remain `unprobed`. Discovery does not execute a solver. [Jacobian](bridges/jacobian/README.md), [openPASO](bridges/openpaso/README.md) and [ToolUniverse](bridges/tooluniverse/README.md) provide offline protocol examples. See [setup and trust boundaries](docs/integrations/arsenal/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+[Jacobian](bridges/jacobian/README.md), [openPASO](bridges/openpaso/README.md) and [ToolUniverse](bridges/tooluniverse/README.md) provide offline protocol examples. See [setup and trust boundaries](docs/integrations/arsenal/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## The research workflow
 
@@ -116,7 +138,7 @@ python scripts/public_release.py audit
 python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
-The macOS arm64 baseline covers the public export, offline wheel installation and CLI ↔ stdio replay. Windows, live client installation, third-party solver accuracy and complex document extraction need separate verification. The Docling/Typst golden test requires explicit configuration.
+On macOS arm64 with Python 3.12.14, all 416 public files matched. The source, export and offline wheel environments each recorded 974 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed. Five engines passed 20 control runs, 30 verifications and 30 replays. Windows, cross-hardware reproducibility, live client installs, other solvers and configured Docling/Typst remain unverified. Independent blind review and formal legal approval are pending for this integration.
 
 ## Licensing
 

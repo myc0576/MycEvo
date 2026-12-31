@@ -7,9 +7,9 @@ This milestone builds on PaperFrames v0.2.0-rc.1. The package version remains `0
 ## What changed
 
 - Start with a claim in combustion, thermal systems, flow and sprays, optical inversion, mechanical CAE and storage, or uncertainty quantification. Each of 14 skill folders contains a standard-library checker, a control and a counterexample with an expected failure code.
-- Plan and run 17 deterministic kernels through a shared schema-checked CLI and FastMCP stdio service. Page through the catalog and environment diagnostics within 4096 B of compact JSON per page.
+- Plan and run 22 tools (17 standard-library kernels and 5 isolated BYO-Engine adapters) through a shared schema-checked CLI and FastMCP stdio service. Page through the catalog and environment diagnostics within 4096 B of compact JSON per page.
 - Verify and replay a run across agents in one trusted workspace. Inspect SQLite evidence, unresolved questions and falsification witnesses together. Method readiness and human-confirmed personal mastery remain separate.
-- Inspect 17 optional BYO-Engine profiles and three offline bridge examples. External solvers and SDKs are installed separately. The technical baseline covers discovery and mapping only.
+- Inspect 18 environment declarations (1 core and 17 optional) and three offline bridge examples. Five optional profiles have live adapter tests. Install external engines separately.
 
 ## Try one claim
 
@@ -22,19 +22,53 @@ python -IS skills/cfd-grid-convergence/scripts/check.py --demo bad --json
 
 The first run yields order 2 and fine-grid GCI ≈ 1.2376%. Changing the coarse value from 116 to 100 triggers `oscillatory_sequence` and exits 3. Both outcomes await review.
 
+## Five live BYO-Engine checks
+
+Both channels ran each control independently on macOS arm64. Each positive case returned `consistent_on_tests`. Each negative case returned `contradicted` with the code shown.
+
+| Tested environment | Positive observation | Negative code | CLI +/− | FastMCP stdio +/− |
+|---|---|---|---|---|
+| DeepInverse 0.5.0 | 2×2 adjoint identity and eight projected Landweber steps · 16 = 16 · 3.605551 → 0.422912 | `adjoint_mismatch` | ✓ / ✓ | ✓ / ✓ |
+| Mitsuba 3.9.1 | Scalar absorption through a slab, 32,768 samples · abs(0.373199 − exp(−1)) ≈ 0.00532 &lt; 0.02 | `transmission_mismatch` | ✓ / ✓ | ✓ / ✓ |
+| CoolProp 8.2.0 | Water state round trip and two-reservoir cycle balances · ΔT ≈ 6.08 × 10⁻¹² K | `negative_entropy_generation` | ✓ / ✓ | ✓ / ✓ |
+| Cantera 3.2.0 | Methane–air HP equilibrium, element and enthalpy balances · T ≈ 2225.52 K | `flame_temperature_mismatch` | ✓ / ✓ | ✓ / ✓ |
+| Jacobian 0.23.0 / MCP 2.2.0 | Exact 2×2 rank and Gram trace checked alongside SciPy SVD · rank = 2 · tr = 13 · σ = (3, 2) | `rank_mismatch` | ✓ / ✓ | ✓ / ✓ |
+
+The 20 runs produced 10 expected findings of each kind. Both channels verified and replayed their own runs. Stdio also checked the 10 CLI receipts, bringing the totals to **30/30 verifications** (integrity and controls) and **30/30 replays**. Offline verification reads the ledger. Live replay requires the bound environment and checks measurements with `rtol=1e-10`, `atol=1e-9` and exact decisions. Core replay compares digests.
+
+These checks cover individual cases. The adjoint example tests one vector pair. Mitsuba used `scalar_rgb` with seed 719. The water state and aggregate cycle balances do not resolve a full process. Cantera used methane and air with `gri30.yaml` at equilibrium, without kinetics. Jacobian supplied exact matrix operations with SymPy. SciPy supplied the singular values.
+
+### Reproduce a live check
+
+Install the engine in a trusted, separate virtual environment. Save this example outside the repository, replacing the Python path with an absolute path. Add entries for `deepinv`, `mitsuba`, `coolprop` and `jacobian` under `environments` for the full matrix.
+
+```json
+{"schema":"arsenal.byo_config.v1","environments":{"cantera":{"python":"/absolute/path/to/cantera-venv/bin/python","timeout_s":30}}}
+```
+
+Set `MYCEVO_ARSENAL_BYO_CONFIG` to the file’s absolute path in both hosts before launch. An engine-specific override such as `MYCEVO_ARSENAL_ENV_CANTERA_PYTHON` takes precedence. Keep machine paths private. The fixed worker isolates dependencies and supplies no OS sandbox. Follow the README for a single run. With all five entries ready, run `python -m tests.test_arsenal_byo_adapters` from the source root with the service and pytest installed.
+
 ## Source distribution
 
 | Path | Contents |
 |---|---|
 | `skills/`, `plugin.json`, `.claude-plugin/` | Portable skill packages and discovery metadata |
-| `src/mycevo/arsenal/` | Catalog, kernels, ledger, CLI and MCP service included in the wheel |
+| `src/mycevo/arsenal/` | Catalog, kernels, ledger, CLI, MCP service, `adapters/specs/` and `adapters/_workers/measure.py` in the wheel |
 | `bridges/`, `docs/integrations/arsenal/` | Jacobian, openPASO and ToolUniverse protocol fixtures and client previews |
 | `docs/showcase/`, `docs/release/` | Static page, release notes and default-deny public manifest |
 | `tests/test_arsenal_*.py` | Controls, replay, distribution and documentation checks |
 
 ## Verification and limits
 
-At `a48f07c` on macOS arm64 with Python 3.12.14, the public export matched all 400 selected files. The exported suite recorded **905 passed, 3 skipped, 0 failed**. A separate offline wheel installation passed dependency checks. Three blind reviews found 10, then 6, then 0 blockers after fixes (final `BLOCKER_COUNT = 0`). These figures predate the showcase and its tests. Recheck the current checkout and a fresh export with development dependencies installed.
+On macOS arm64 with Python 3.12.14 the public export matched **416 files** by size, bytes and SHA-256. Each regression run reported **974 passed, 3 skipped, 0 failed**.
+
+| Environment | Additional checks |
+|---|---|
+| Source checkout | 14 skills, 3 bridges, zero validation errors |
+| Public export | Audit and stage agreed, no blocked or missing required files |
+| Fresh offline wheel installation | `uv pip check`, 17 core and 5 adapter specs, 18 environments, 9 schemas, fixed worker, 11 CLI ↔ stdio operations |
+
+The wheel suite uses exported test fixtures, with the main process importing the installed package. Some fixture subprocesses explicitly set a source path. A separate parity run exercises the installed CLI and `mycevo-arsenal-mcp` outside the export. To repeat the offline source and export checks, clear BYO configuration and engine overrides first.
 
 ```sh
 python scripts/validate_arsenal_skills.py --json
@@ -45,12 +79,12 @@ python -m pytest -q -ra -p no:cacheprovider
 (cd "$dest" && PYTHONPATH="$PWD/src:$PWD" python -m pytest -q -ra -p no:cacheprovider)
 ```
 
-Audit and stage should return `ok=true`, `blocked=[]` and matching file hashes. Keep private ledgers and data out of the export. Windows command wrappers, NTFS junctions and the configured Docling/Typst path were skipped. Real client installation, live solver interoperability and physical accuracy require separate checks.
+Audit and stage should return `ok=true`, `blocked=[]` and matching file hashes. Keep private ledgers and data out of the export. Windows command wrappers, NTFS junctions and the configured Docling/Typst path were skipped. Windows execution, cross-hardware numerical reproducibility, native client installation, the remaining 12 optional profiles and broader physical accuracy remain unverified. Independent blind sign-off for this integration and formal legal approval are pending.
 
 Human decisions, canonical promotion, handoff packages and user-state export lack stable standalone contracts. Inspection, rollback, migration and deletion remain partial. Consult `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` for licensing. This technical preview carries no publication approval.
 
 ## 中文摘要
 
-本次预览面向能源动力与机械工程，覆盖六个领域、14 项可离线执行的技能和 17 个确定性内核。每项技能都配有正控、反例及预期错误码。CLI 与独立 FastMCP stdio 共用证据账本，可跨 Agent 核验和重放。方法就绪度与个人掌握度分别评估。
+本次预览覆盖能源动力与机械工程的六个领域、14 项离线技能和 22 项工具，其中 17 项为纯标准库内置计算，5 项为隔离 BYO-Engine 适配器。上表所列引擎均在 CLI 和真实 FastMCP stdio 下实跑，20 次正反例、30 次核验与 30 次重放全部符合预期。引擎需独立安装，重放一致仍需科学审阅。
 
-在源码目录直接打开 `docs/showcase/index.html` 即可切换中英文。基线提交 `a48f07c` 在 macOS arm64 上通过公开导出与离线 wheel 安装验证，导出树 905 项通过、3 项跳过，三轮盲审后阻断项归零。Windows、真实客户端安装和外部重型求解器仍需另验。可选引擎不随包分发，重放一致也不能代替科学审阅。
+直接打开 `docs/showcase/index.html` 可切换中英文。macOS arm64 公开导出 416 个文件逐项一致。源码、导出树和离线 wheel 环境各 974 项通过、3 项跳过、0 项失败。Windows、跨硬件数值重现、真实客户端安装、其余 12 个可选环境和 Docling/Typst 仍需另验。本次集成尚待独立盲审签发及正式法务核准。

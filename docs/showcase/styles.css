@@ -75,7 +75,7 @@ nav a { color: var(--muted) }
 .actions a { padding: 12px 20px; font-size: 15px }
 .actions a:first-child, button[aria-pressed=true] { background: var(--blue); color: var(--card); border-color: var(--blue) }
 .actions a:first-child:hover { background: var(--ink) }
-figure, article { background: var(--card); border: 1px solid var(--line); padding: clamp(18px, 2vw, 30px); border-radius: 8px }
+figure, article, .engine { background: var(--card); border: 1px solid var(--line); padding: clamp(18px, 2vw, 30px); border-radius: 8px }
 figcaption { padding-bottom: 16px; border-bottom: 1px solid var(--line) }
 figcaption > span { white-space: nowrap }
 figure svg { display: block; width: 100%; margin: 20px auto 10px; font: 15px var(--mono); fill: var(--muted) }
@@ -106,7 +106,11 @@ tbody tr:last-child th { color: var(--blue) }
 .cards { gap: 18px; margin-top: 24px }
 article { display: flex; flex-direction: column; align-items: start; min-width: 0 }
 article h3 { font-size: 24px; margin: 14px 0 3px }
-article > code { color: var(--muted); font-size: 14px }
+article > code, .engine > code { color: var(--muted); font-size: 14px }
+.engine p { margin-top: 16px }
+.engine > code:last-child { color: var(--amber) }
+.engine.summary { background: var(--tint); border-color: var(--blue) }
+.engine.summary a { display: inline-block; margin-top: 20px }
 .equation { font: 22px/1.4 var(--serif); color: var(--blue); margin: 20px 0 14px; padding-top: 14px; border-top: 1px solid var(--line); width: 100% }
 article p { margin-bottom: 8px; font-size: 15px }
 article p b { color: var(--green); margin-right: 6px }
@@ -163,5 +167,5 @@ footer a { flex-shrink: 0 }
 @media print {
   .filters, .switch, nav, .tools, .actions { display: none }
   article[hidden] { display: flex }
-  figure, article, .step { break-inside: avoid }
+  figure, article, .engine, .step { break-inside: avoid }
 }

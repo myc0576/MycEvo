@@ -116,6 +116,9 @@ def test_static_showcase():
         assert parser.tags.count(tag) == 1
     assert parser.anchors <= parser.ids
     assert {"skills", "quickstart", "scope", "metrics", "architecture"} <= parser.ids
+    assert {"engines", "cantera"} <= parser.ids
+    assert re.findall(r"<dd>(\d+)</dd>", page) == ["06", "14", "22", "17", "05"]
+    assert "mycevo arsenal run combustion.cantera_equilibrium_verify" in page
     assert 'lang="en"' in page and 'lang="zh-CN"' in page and "科研武器库" in page
     assert re.search(r'<svg[^>]*>.*?Unified Arsenal Service &amp; Schema Gate.*?</svg>',
                      page.split('id="architecture"')[1], re.S)
@@ -142,6 +145,15 @@ def test_release_notes_and_optional_engines():
     for path in profiles.glob("*.json"):
         if json.loads(path.read_text(encoding="utf-8"))["profile"] == "byo":
             assert f"| `{path.stem}` |" in optional
+    page = public_text(PAGE)
+    readmes = [public_text(name) for name in READMES]
+    for version in ("DeepInverse 0.5.0", "Mitsuba 3.9.1", "CoolProp 8.2.0",
+                    "Cantera 3.2.0", "Jacobian 0.23.0 / MCP 2.2.0"):
+        assert all(version in text for text in (body, page, optional, *readmes))
+    cards = re.findall(r'<div class="engine">\s*<h3>[^<]+</h3>\s*<code>([^<]+)</code>', page)
+    specs = (ROOT / "src/mycevo/arsenal/adapters/specs").glob("*.json")
+    assert sorted(cards) == sorted(path.stem for path in specs)
+    assert len(cards) == 5 and all(tool in text for tool in cards for text in readmes)
 
 
 def test_public_export_includes_showcase_and_link_targets(tmp_path):
@@ -158,6 +170,9 @@ def test_public_export_includes_showcase_and_link_targets(tmp_path):
         assert report["ok"] is True and report["blocked"] == [] and report["missing_exact"] == []
         reports.append(report["selected"])
     assert report["staged"] is True and reports[0] == reports[1]
+    adapters = Path("src/mycevo/arsenal/adapters")
+    required.add((adapters / "_workers/measure.py").as_posix())
+    required.update(path.relative_to(ROOT).as_posix() for path in (ROOT / adapters / "specs").glob("*.json"))
     for name in READMES:
         required.update(local_links(name))
     for path in required:

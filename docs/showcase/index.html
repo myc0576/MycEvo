@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <!-- METRICS_SYNC_BLOCK -->
-  <!-- Baseline a48f07c. Update #metrics, #scope and release notes together after a verified BYO run. -->
+  <!-- Keep #metrics, #engines, #scope, both READMEs and release notes in sync. -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="MycEvo · Energy, Power &amp; Mechanical Scientific Arsenal. Explore 14 offline checks, controls, counterexamples and evidence replay.">
@@ -22,6 +22,7 @@
     <nav>
       <a href="#design"><span class="en" lang="en">Design</span><span class="zh" lang="zh-CN">设计</span></a>
       <a href="#skills"><span class="en" lang="en">Skills</span><span class="zh" lang="zh-CN">技能</span></a>
+      <a href="#engines"><span class="en" lang="en">Engines</span><span class="zh" lang="zh-CN">实测引擎</span></a>
       <a href="#quickstart"><span class="en" lang="en">Quickstart</span><span class="zh" lang="zh-CN">快速上手</span></a>
       <a href="#scope"><span class="en" lang="en">Verification</span><span class="zh" lang="zh-CN">验证范围</span></a>
     </nav>
@@ -65,9 +66,9 @@
     <dl id="metrics">
       <div><dt><span class="en" lang="en">Domains</span><span class="zh" lang="zh-CN">学科领域</span></dt><dd>06</dd></div>
       <div><dt><span class="en" lang="en">Offline skills</span><span class="zh" lang="zh-CN">离线技能</span></dt><dd>14</dd></div>
-      <div><dt><span class="en" lang="en">Core kernels</span><span class="zh" lang="zh-CN">计算内核</span></dt><dd>17</dd></div>
-      <div><dt><span class="en" lang="en">BYO profiles</span><span class="zh" lang="zh-CN">外部环境声明</span></dt><dd>17</dd></div>
-      <div><dt><span class="en" lang="en">Page budget</span><span class="zh" lang="zh-CN">分页预算</span></dt><dd>4096 <small>B</small></dd></div>
+      <div><dt><span class="en" lang="en">Tools</span><span class="zh" lang="zh-CN">工具总数</span></dt><dd>22</dd></div>
+      <div><dt><span class="en" lang="en">Stdlib kernels</span><span class="zh" lang="zh-CN">内置计算</span></dt><dd>17</dd></div>
+      <div><dt><span class="en" lang="en">Tested engines</span><span class="zh" lang="zh-CN">实测引擎</span></dt><dd>05</dd></div>
     </dl>
     <section id="design">
       <div class="tag">01 / <span class="en" lang="en">Design references</span><span class="zh" lang="zh-CN">设计参照</span></div>
@@ -238,8 +239,55 @@
         </article>
       </div>
     </section>
+    <section id="engines">
+      <div class="tag">03 / BYO-Engine</div>
+      <h2><span class="en" lang="en">Five engines, two ways to run each check</span><span class="zh" lang="zh-CN">五个引擎，两个通道逐项实测</span></h2>
+      <p><span class="en" lang="en">Each pair ran over CLI and FastMCP stdio. Compare the positive observation with the failure code from the negative control. Install each engine in a separate trusted environment.</span><span class="zh" lang="zh-CN">CLI 与 FastMCP stdio 各跑一遍正反例。下方列出正控观测与反例错误码。引擎需独立安装在可信环境中。</span></p>
+      <div class="cards">
+        <div class="engine">
+          <h3>DeepInverse 0.5.0</h3>
+          <code>inverse.deepinv_adjoint_verify</code>
+          <p><span class="en" lang="en">2×2 adjoint identity and eight projected Landweber steps</span><span class="zh" lang="zh-CN">2×2 伴随点积与八步非负 Landweber 迭代</span></p>
+          <div class="equation">16 = 16 · 3.605551 → 0.422912</div>
+          <code>adjoint_mismatch</code>
+        </div>
+        <div class="engine">
+          <h3>Mitsuba 3.9.1</h3>
+          <code>inverse.mitsuba_beer_lambert</code>
+          <p><span class="en" lang="en">Scalar absorption through a slab, 32,768 samples</span><span class="zh" lang="zh-CN">均匀平板纯吸收，标量模式采样 32,768 次</span></p>
+          <div class="equation">abs(0.373199 − exp(−1)) ≈ 0.00532 &lt; 0.02</div>
+          <code>transmission_mismatch</code>
+        </div>
+        <div class="engine">
+          <h3>CoolProp 8.2.0</h3>
+          <code>thermo.coolprop_cycle_verify</code>
+          <p><span class="en" lang="en">Water state round trip and two-reservoir cycle balances</span><span class="zh" lang="zh-CN">水的状态往返、双热源循环能量与熵平衡</span></p>
+          <div class="equation">ΔT ≈ 6.08 × 10⁻¹² K</div>
+          <code>negative_entropy_generation</code>
+        </div>
+        <div class="engine">
+          <h3>Cantera 3.2.0</h3>
+          <code>combustion.cantera_equilibrium_verify</code>
+          <p><span class="en" lang="en">Methane–air HP equilibrium, element and enthalpy balances</span><span class="zh" lang="zh-CN">甲烷空气定焓定压平衡、元素与焓守恒</span></p>
+          <div class="equation">T ≈ 2225.52 K</div>
+          <code>flame_temperature_mismatch</code>
+        </div>
+        <div class="engine">
+          <h3>Jacobian 0.23.0 / MCP 2.2.0</h3>
+          <code>math.jacobian_cross_check</code>
+          <p><span class="en" lang="en">Exact 2×2 rank and Gram trace checked alongside SciPy SVD</span><span class="zh" lang="zh-CN">2×2 矩阵精确秩、Gram 矩阵迹与 SciPy 奇异值交叉检验</span></p>
+          <div class="equation">rank = 2 · tr = 13 · σ = (3, 2)</div>
+          <code>rank_mismatch</code>
+        </div>
+        <div class="engine summary">
+          <h3><span class="en" lang="en">20 controls · 30 verifications · 30 replays</span><span class="zh" lang="zh-CN">20 次正反例 · 30 次核验 · 30 次重放</span></h3>
+          <p><span class="en" lang="en">All 10 positive cases agreed with the claim. All 10 negative cases exposed the expected fault. Both channels checked their own runs. Stdio also verified and replayed the 10 CLI receipts.</span><span class="zh" lang="zh-CN">10 次正控支持给定主张，10 次反例均触发预期错误码。两个通道分别核验和重放自身结果，stdio 还复核并重放了 10 份 CLI 回执。</span></p>
+          <a href="#cantera"><span class="en" lang="en">Try the Cantera case</span><span class="zh" lang="zh-CN">运行 Cantera 算例</span> →</a>
+        </div>
+      </div>
+    </section>
     <section id="architecture">
-      <div class="tag">03 / <span class="en" lang="en">Architecture</span><span class="zh" lang="zh-CN">系统架构</span></div>
+      <div class="tag">04 / <span class="en" lang="en">Architecture</span><span class="zh" lang="zh-CN">系统架构</span></div>
       <h2><span class="en" lang="en">What travels with a result?</span><span class="zh" lang="zh-CN">结果附带哪些证据？</span></h2>
       <div class="layout">
         <figure>
@@ -249,7 +297,7 @@
             <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path class="blue" d="M0 0L6 3L0 6Z"/></marker></defs>
             <g fill="none" class="control" marker-end="url(#arrow)" stroke-width="1.6">
               <path d="M220 68v38"/><path d="M220 156v20H110v22"/><path d="M220 176h110v22" stroke-dasharray="4 3"/>
-              <path d="M110 268v20h110v18"/><path d="M220 372v35"/>
+              <path d="M110 268v20h110v18"/><path d="M330 268v20H220" stroke-dasharray="4 3" marker-end="none"/><path d="M220 372v35"/>
             </g>
             <g class="hair" fill="white">
               <rect x="4" y="8" width="432" height="60"/>
@@ -261,34 +309,34 @@
             </g>
             <g text-anchor="middle">
               <text x="220" y="32">Skills / CLI / FastMCP stdio</text>
-              <text x="220" y="54" class="blue">4096 B Budget</text>
+              <text x="220" y="54" class="blue">22 tools · 4096 B per page</text>
               <text x="220" y="138" class="white">Unified Arsenal Service &amp; Schema Gate</text>
               <text x="108" y="229">17 Pure-Stdlib</text><text x="108" y="251">Deterministic Kernels</text>
-              <text x="332" y="229">Isolated BYO-Engine</text><text x="332" y="251">Adapters</text>
+              <text x="332" y="229">5 Isolated BYO-Engine</text><text x="332" y="251">Adapters</text>
               <text x="220" y="333">SQLite CAS Evidence</text>
               <text x="220" y="357">ResidualUnknown / FalsificationWitness</text>
               <text x="220" y="434" class="green">Dual-Axis Readiness &amp; Mastery (L1–L4)</text>
               <text x="220" y="458">MethodReadiness / OwnerMastery</text>
             </g>
           </svg>
-          <p><span class="en" lang="en">Dashed line = external discovery. Standalone <code>-IS</code> checks bypass the service and ledger.</span><span class="zh" lang="zh-CN">虚线表示外部环境探测。独立 <code>-IS</code> 检查不经过服务与账本。</span></p>
+          <p><span class="en" lang="en">Dashed lines show the isolated worker and its returned measurements. Standalone <code>-IS</code> checks bypass the service and ledger.</span><span class="zh" lang="zh-CN">虚线表示调用隔离进程并取回测量值。独立 <code>-IS</code> 检查不经过服务与账本。</span></p>
         </figure>
         <div class="notes">
           <h3><span class="en" lang="en">Bounded discovery</span><span class="zh" lang="zh-CN">按预算发现工具</span></h3>
           <p><span class="en" lang="en">List, search and doctor paginate compact UTF-8 JSON with <code>next_offset</code>. The 4096 B limit excludes transport framing.</span><span class="zh" lang="zh-CN">目录、搜索与环境诊断按 <code>next_offset</code> 分页。紧凑 UTF-8 JSON 限 4096 B，不含协议外壳。</span></p>
-          <h3><span class="en" lang="en">Isolated output</span><span class="zh" lang="zh-CN">隔离运行产物</span></h3>
-          <p><span class="en" lang="en">The plugin runner stages each attempt in a fresh directory and publishes accepted outputs atomically. Late writes cannot count toward a retry. This is no OS sandbox.</span><span class="zh" lang="zh-CN">插件运行器每次使用新临时目录，合格产物原子发布。孤儿进程迟写的文件不会计入重试结果。该机制不提供操作系统沙箱。</span></p>
+          <h3><span class="en" lang="en">Engine isolation</span><span class="zh" lang="zh-CN">引擎隔离</span></h3>
+          <p><span class="en" lang="en">A trusted host chooses the interpreter. A fixed worker measures the input and both controls in a separate process. The host evaluates the results. This provides no OS sandbox.</span><span class="zh" lang="zh-CN">可信宿主选择解释器，固定脚本在独立进程测量输入及正反例。宿主负责判定。该机制不提供操作系统沙箱。</span></p>
           <h3><span class="en" lang="en">Numerical boundaries</span><span class="zh" lang="zh-CN">数值边界</span></h3>
           <p><span class="en" lang="en">Power checks retain exact fractional residuals. Spray checks compare moments and tolerances without scale drift across units.</span><span class="zh" lang="zh-CN">功率核验以精确分数保留残差。喷雾矩与容差的比较避免单位缩放引起的判定漂移。</span></p>
-          <h3><span class="en" lang="en">Deterministic replay</span><span class="zh" lang="zh-CN">跨 Agent 确定性重放</span></h3>
-          <p><span class="en" lang="en">Verify a CLI receipt over stdio. Compare content digests, unresolved questions and counterexamples. A match still requires scientific review.</span><span class="zh" lang="zh-CN">经 stdio 复核 CLI 回执，比对内容摘要、未决问题与反例。重放一致仍需科学审阅。</span></p>
+          <h3><span class="en" lang="en">Verify offline, replay with the engine</span><span class="zh" lang="zh-CN">离线核验，原环境重放</span></h3>
+          <p><span class="en" lang="en">Core replay matches digests. BYO replay recomputes measurements with rtol=1e-10 and atol=1e-9. Decisions must match exactly. Scientific review remains open.</span><span class="zh" lang="zh-CN">内置计算重放比对摘要。BYO 重放重新测量，按相对容差 1e-10、绝对容差 1e-9 比较，判定须完全一致。结果仍待科学审阅。</span></p>
           <h3><span class="en" lang="en">Two independent assessments</span><span class="zh" lang="zh-CN">两条独立评价轴</span></h3>
           <p><span class="en" lang="en">Method readiness depends on scope and review. Personal mastery requires human-confirmed evidence, from explaining assumptions to testing transfer.</span><span class="zh" lang="zh-CN">方法就绪度取决于适用范围与审阅。个人掌握度从解释假设到迁移检验，均需人工确认的证据。</span></p>
         </div>
       </div>
     </section>
     <section id="quickstart">
-      <div class="tag">04 / <span class="en" lang="en">Quickstart</span><span class="zh" lang="zh-CN">快速上手</span></div>
+      <div class="tag">05 / <span class="en" lang="en">Quickstart</span><span class="zh" lang="zh-CN">快速上手</span></div>
       <h2><span class="en" lang="en">A 30-second first check</span><span class="zh" lang="zh-CN">30 秒运行首个检查</span></h2>
       <p><span class="en" lang="en">Start in a trusted source checkout with Python 3.10+ and a POSIX shell. Only step 1 is needed for the offline example.</span><span class="zh" lang="zh-CN">在可信源码根目录下使用 Python 3.10+ 和 POSIX shell。离线示例只需第一步。</span></p>
       <div class="step">
@@ -323,26 +371,30 @@ mycevo arsenal replay "$run_id" --json</pre>
         <pre>mycevo arsenal setup --client codex --dry-run --json
 mycevo-arsenal-mcp --workspace-root .</pre>
       </div>
-      <div class="step">
-        <h3>5. <span class="en" lang="en">Inspect isolated BYO profiles</span><span class="zh" lang="zh-CN">检查隔离 BYO 环境</span></h3>
-        <p><span class="en" lang="en">Keep each SDK in its own environment. Expose <code>foamVersion</code> on PATH to probe OpenFOAM. Jacobian, openPASO and ToolUniverse have offline protocol examples only.</span><span class="zh" lang="zh-CN">为每个 SDK 单独建环境。将 <code>foamVersion</code> 所在目录加入 PATH 后探测 OpenFOAM。Jacobian、openPASO 和 ToolUniverse 仅提供离线协议示例。</span></p>
+      <div class="step" id="cantera">
+        <h3>5. <span class="en" lang="en">Run Cantera in its own environment</span><span class="zh" lang="zh-CN">在独立环境运行 Cantera</span></h3>
+        <p><span class="en" lang="en">In the CLI terminal, replace the path with the absolute Python path of a Cantera 3.2.0 venv. Check for ready and an executable plan before running. Change claimed_k to 1500 for the temperature mismatch. Set the same variable before starting stdio.</span><span class="zh" lang="zh-CN">在 CLI 终端，将示例路径替换为 Cantera 3.2.0 虚拟环境的 Python 绝对路径。确认状态为 ready 且计划可执行后再运行。将 claimed_k 改为 1500 可触发温度不符的反例。启动 stdio 前也要设置同一变量。</span></p>
         <div class="tools"><span role="status"></span><button type="button" class="copy" hidden><span class="en" lang="en">Copy</span><span class="zh" lang="zh-CN">复制</span></button></div>
-        <pre>openpaso, tooluniverse</pre>
+        <pre>export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
+mycevo arsenal doctor --probe --environment-id cantera --json
+inputs='{"temperature_k":300,"pressure_pa":101325,"phi":1,"claimed_k":2225.52,"atol_k":1}'
+mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json</pre>
       </div>
     </section>
     <section id="scope">
-      <div class="tag">05 / <span class="en" lang="en">Verification &amp; license</span><span class="zh" lang="zh-CN">验证范围与许可</span></div>
+      <div class="tag">06 / <span class="en" lang="en">Verification &amp; license</span><span class="zh" lang="zh-CN">验证范围与许可</span></div>
       <h2><span class="en" lang="en">Where the evidence ends</span><span class="zh" lang="zh-CN">证据的适用范围</span></h2>
       <div class="scope">
         <div>
-          <h3><span class="en" lang="en">Verified baseline</span><span class="zh" lang="zh-CN">已验证基线</span> · a48f07c</h3>
-          <p><span class="en" lang="en">macOS arm64 · Python 3.12.14. The public export matched 400 files. Its test suite had 905 passes, 3 skips and no failures. Offline wheel installation was checked separately.</span><span class="zh" lang="zh-CN">macOS arm64 · Python 3.12.14。公开导出树 400 个文件逐项一致。905 项测试通过、3 项跳过、0 项失败。离线 wheel 安装已单独验证。</span></p>
-          <p><span class="en" lang="en">Three blind reviews, after successive fixes</span><span class="zh" lang="zh-CN">经三轮盲审和修复</span> · 10 → 6 → 0<br><strong>BLOCKER_COUNT = 0</strong> <span class="en" lang="en">at final review.</span><span class="zh" lang="zh-CN">（终审）。</span></p>
+          <h3><span class="en" lang="en">Integration results</span><span class="zh" lang="zh-CN">集成验证结果</span></h3>
+          <p><span class="en" lang="en">macOS arm64 · Python 3.12.14. All 416 public files matched. The source, export and offline wheel environments each recorded 974 passed, 3 skipped, 0 failed. All 11 CLI and stdio operations agreed.</span><span class="zh" lang="zh-CN">macOS arm64 · Python 3.12.14。公开导出 416 个文件逐项一致。源码、导出树、离线 wheel 环境各 974 项通过、3 项跳过、0 项失败。CLI 与 stdio 的 11 项操作结果一致。</span></p>
+          <p><span class="en" lang="en">The 18 declarations cover 1 core and 17 optional environments. Five optional engines ran the cases above. No engine is bundled.</span><span class="zh" lang="zh-CN">18 份环境声明涵盖 1 个核心环境和 17 个可选环境。其中 5 个外部引擎已实跑上述算例。发行包不捆绑这些引擎。</span></p>
         </div>
         <div>
-          <h3><span class="en" lang="en">Needs separate checks</span><span class="zh" lang="zh-CN">仍需单独验证</span></h3>
-          <p><span class="en" lang="en">Windows, native client installation, configured Docling/Typst and external solver results. A discovered profile says nothing about solver accuracy. No BYO engine is bundled.</span><span class="zh" lang="zh-CN">Windows、真实客户端安装、配置后的 Docling/Typst 和外部求解器结果均待另验。发现环境不能证明求解精度，发行包不捆绑 BYO 引擎。</span></p>
-          <p><span class="en" lang="en">Counts describe the baseline before this page and its tests. The design comparison describes architectural references, without a speed ranking.</span><span class="zh" lang="zh-CN">数字取自新增展示页与测试前的基线。设计对照仅说明架构参照，不涉及性能排名。</span></p>
+          <h3><span class="en" lang="en">Still pending</span><span class="zh" lang="zh-CN">待验证与审批</span></h3>
+          <p><span class="en" lang="en">Windows, cross-hardware numerical reproducibility, native client installation, configured Docling/Typst and the other 12 optional environments still need testing.</span><span class="zh" lang="zh-CN">Windows、跨硬件数值重现、真实客户端安装、配置后的 Docling/Typst 和其余 12 个可选环境仍需另验。</span></p>
+          <p><span class="en" lang="en">Independent blind review and formal legal approval are pending for this integration. The checks cover only the stated cases.</span><span class="zh" lang="zh-CN">本次集成尚待独立盲审签发与正式法务核准。实测结论仅适用于所列算例。</span></p>
         </div>
       </div>
     </section>

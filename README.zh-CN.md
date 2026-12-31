@@ -13,10 +13,10 @@ MycEvo 是面向科研自进化的本地治理内核。研究者在 Codex、Clau
 ```text
 6 个领域、14 项技能 ── python -IS ──► 独立离线检查
         │ 共用正反例
-CLI + FastMCP stdio ──► 统一服务与输入契约校验 ──► 17 个确定性计算内核
-                         │                          │
-                         └─ BYO-Engine 环境探测      └─ SQLite 证据账本与重放
-                            外部求解器独立运行          未决问题与反例
+CLI + FastMCP stdio ──► 统一服务与输入契约校验 ──► 22 项工具
+                           ├─ 17 项纯标准库内置计算
+                           └─ 5 项隔离 BYO-Engine 适配器
+两条执行路径 ──► SQLite 证据账本 ──► 核验、重放、未决问题与反例
 ```
 
 ### 离线运行正反例
@@ -81,14 +81,36 @@ mycevo-arsenal-mcp --workspace-root .
 
 ### 隔离接入自备引擎（BYO-Engine）
 
-每个求解器或 SDK 使用独立进程、解释器和依赖锁文件。例如，在独立终端配置 OpenFOAM，让探测终端能通过 PATH 找到 `foamVersion`。在外部运行求解器，导出计算量并注明单位、网格顺序及求解器版本。
+18 份环境声明包括 1 份核心环境和 17 份可选环境。下列 5 个引擎已在 CLI 和真实 FastMCP stdio 中分别跑过正反例。其余 12 个可选环境未实跑。上方技能表列出可选关联，实际适配器范围见下表。
+
+| 实测引擎 | 工具 ID | 检验范围 |
+|---|---|---|
+| DeepInverse 0.5.0 | `inverse.deepinv_adjoint_verify` | 2×2 伴随点积与八步非负 Landweber 迭代 |
+| Mitsuba 3.9.1 | `inverse.mitsuba_beer_lambert` | 均匀平板纯吸收，标量模式采样 32,768 次 |
+| CoolProp 8.2.0 | `thermo.coolprop_cycle_verify` | 水的状态往返、双热源循环能量与熵平衡 |
+| Cantera 3.2.0 | `combustion.cantera_equilibrium_verify` | 甲烷空气定焓定压平衡、元素与焓守恒 |
+| Jacobian 0.23.0 / MCP 2.2.0 | `math.jacobian_cross_check` | 2×2 矩阵精确秩、Gram 矩阵迹与 SciPy 奇异值交叉检验 |
+
+在独立虚拟环境安装 Cantera 3.2.0，将示例路径替换为该环境解释器的绝对路径。仅使用可信配置。确认探测结果为 `ready`、计划可执行后再运行。
+
+```sh
+export MYCEVO_ARSENAL_ENV_CANTERA_PYTHON=/absolute/path/to/cantera-venv/bin/python
+mycevo arsenal doctor --probe --environment-id cantera --json
+inputs='{"temperature_k":300,"pressure_pa":101325,"phi":1,"claimed_k":2225.52,"atol_k":1}'
+mycevo arsenal plan combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+mycevo arsenal run combustion.cantera_equilibrium_verify --inputs "$inputs" --json
+```
+
+预期为 `consistent_on_tests`。将 `claimed_k` 改为 1500 后重新计划并运行，预期为 `contradicted`。沿用上文的核验和重放步骤，传入本次回执的 `data.run_id`。核验可离线执行，重放需要同一引擎环境。多引擎配置可将 `MYCEVO_ARSENAL_BYO_CONFIG` 指向[发布说明](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md)所示的本地 JSON 文件，启动 stdio 前也须设置。自备引擎不随包分发，进程隔离不提供操作系统级沙箱。
+
+以下命令仅探测 OpenFOAM 的可执行文件，并在不探测的情况下查看 Jacobian 环境声明。
 
 ```sh
 mycevo arsenal doctor --probe --environment-id openfoam --json
 mycevo arsenal doctor --environment-id jacobian --json
 ```
 
-本次 MVP 基线的 `--probe` 仅读取当前可见的包元数据或查找可执行文件，不会自动扫描其他虚拟环境。独立环境可能返回 `unprobed`。探测不会执行求解器。[Jacobian](bridges/jacobian/README.md)、[openPASO](bridges/openpaso/README.md) 和 [ToolUniverse](bridges/tooluniverse/README.md) 提供离线协议映射样例。详见[客户端设置与信任边界](docs/integrations/arsenal/README.md)和[第三方许可清单](THIRD_PARTY_NOTICES.md)。
+[Jacobian](bridges/jacobian/README.md)、[openPASO](bridges/openpaso/README.md) 和 [ToolUniverse](bridges/tooluniverse/README.md) 提供离线协议映射样例。详见[客户端设置与信任边界](docs/integrations/arsenal/README.md)和[第三方许可清单](THIRD_PARTY_NOTICES.md)。
 
 ## 科研工作流
 
@@ -119,7 +141,7 @@ python scripts/public_release.py audit
 python scripts/public_release.py stage --destination "$(mktemp -d)/public"
 ```
 
-macOS arm64 基线覆盖公开导出树、离线 wheel 安装和 CLI 与 stdio 之间的重放。Windows、真实客户端安装、第三方求解器精度和复杂论文提取仍需单独验证。Docling 与 Typst 的端到端测试需显式配置。
+macOS arm64、Python 3.12.14 实测，公开导出 416 个文件逐项匹配。源码树、导出树、离线 wheel 安装环境各 974 项通过、3 项跳过、0 项失败。11 项 CLI 与 stdio 操作一致。5 个引擎的 20 次正反例、30 次核验、30 次重放均符合预期。Windows、跨硬件数值重现、真实客户端安装、其他外部求解器和配置后的 Docling/Typst 尚待验证。本次集成仍待独立盲审和正式法务核准。
 
 ## 许可、贡献与隐私
 

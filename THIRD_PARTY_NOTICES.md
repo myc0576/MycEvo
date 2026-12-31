@@ -17,13 +17,13 @@ The standalone `python -IS` skill checks use only the Python standard library. T
 
 ## Optional Isolated BYO Scientific Engines (Not Bundled)
 
-None of these engines or SDKs ships in the MycEvo distribution. Users supply separate installations and communicate through independent processes, exported files or external interfaces. The [environment declarations](src/mycevo/arsenal/specs/environments/core.json) and [bridge examples](docs/integrations/arsenal/README.md) describe discovery and protocol boundaries. A catalog entry implies no live execution or endorsement.
+None of these engines or SDKs ships in the MycEvo distribution. Users supply separate installations and communicate through independent processes, exported files or external interfaces. The [environment declarations](src/mycevo/arsenal/specs/environments/core.json) and [bridge examples](docs/integrations/arsenal/README.md) describe discovery and protocol boundaries. The wheel includes five [adapter declarations and a fixed worker](docs/release/RELEASE_NOTES_v0.2.0-arsenal-mvp.md) for isolated execution. The live checks used DeepInverse 0.5.0 with PyTorch, Mitsuba 3.9.1 in scalar mode, CoolProp 8.2.0, Cantera 3.2.0 with gri30.yaml and Jacobian 0.23.0 / MCP 2.2.0 with SymPy and SciPy. These dependencies belong to the separate engine environments. Keep the Jacobian MCP pin separate from the host FastMCP dependencies. Other profiles have no live results in this release.
 
 The links identify upstream source snapshots used for this inventory. Check the installed version and any separate terms for data, mechanisms, solver backends, plugins, model weights and parameters.
 
 | Engine or project | Profile | License at reference | Interface or data |
 |---|---|---|---|
-| [morluto/jacobian](https://github.com/morluto/jacobian/blob/4ce5f9353943/LICENSE) | `jacobian` | MIT | Variance operation mapping |
+| [morluto/jacobian](https://github.com/morluto/jacobian/blob/4ce5f9353943/LICENSE) | `jacobian` | MIT | Exact rank and Gram trace, offline variance mapping |
 | [open-PASO/openPASO](https://github.com/open-PASO/openPASO/blob/02ba3fd22dfd/LICENSE) | `openpaso` | MIT | Exported solver reports |
 | [ToolUniverse](https://github.com/mims-harvard/ToolUniverse/blob/5109af4a0bed/LICENSE) | `tooluniverse` | Apache-2.0 | Catalog metadata |
 | [CoolProp](https://github.com/CoolProp/CoolProp/blob/baea174106fc/LICENSE) | `coolprop` | MIT | Property tables |
