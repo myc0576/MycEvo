@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "dolfinx",
+  "profile": "byo",
+  "engine": "DOLFINx",
+  "probe_kind": "distribution",
+  "target": "fenics-dolfinx",
+  "version_spec": "",
+  "capabilities": [
+    "finite-elements"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

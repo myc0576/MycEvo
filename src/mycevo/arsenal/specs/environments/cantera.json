@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "cantera",
+  "profile": "byo",
+  "engine": "Cantera",
+  "probe_kind": "distribution",
+  "target": "cantera",
+  "version_spec": "",
+  "capabilities": [
+    "combustion"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

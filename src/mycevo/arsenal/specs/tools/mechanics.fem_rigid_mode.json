@@ -1,0 +1,198 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "mechanics.fem_rigid_mode",
+  "version": "1.0.0",
+  "title": "FEM rigid mode audit",
+  "domain": "mechanical-cae",
+  "problem": "Does the constrained static system have a unique stable solution?",
+  "scope": "Real symmetric stiffness in N/m, SPD mass in kg, fixed zero-based DOFs. Optional rigid basis rows and BYO DOLFINx or openPASO.",
+  "limitations": [
+    "A free rigid mode may be physical. Contact and nonlinear constraints require separate study."
+  ],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "k": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "m": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      },
+      "load_n": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+      "fixed": {
+        "type": "array",
+        "items": {"type": "integer", "minimum": 0, "maximum": 63},
+        "minItems": 0,
+        "maxItems": 6,
+        "uniqueItems": true
+      },
+      "atol": {"type": "number", "minimum": 0},
+      "rigid_basis": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+        "minItems": 1,
+        "maxItems": 6
+      }
+    },
+    "required": ["k", "m", "load_n", "fixed", "atol"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "zero_modes": {"type": "number"},
+          "constrained_min": {"type": "number"},
+          "equilibrium_error": {"type": "number"},
+          "orthogonality": {"type": "number"},
+          "eigen_error": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false,
+        "patternProperties": {"^(eigenvalue|displacement_m|reaction_n|rigid_error)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "k": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "m": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          },
+          "load_n": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+          "fixed": {
+            "type": "array",
+            "items": {"type": "integer", "minimum": 0, "maximum": 63},
+            "minItems": 0,
+            "maxItems": 6,
+            "uniqueItems": true
+          },
+          "atol": {"type": "number", "minimum": 0},
+          "rigid_basis": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 6},
+            "minItems": 1,
+            "maxItems": 6
+          }
+        },
+        "required": ["k", "m", "load_n", "fixed", "atol"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "k": [[1, -1], [-1, 1]],
+        "m": [[1, 0], [0, 1]],
+        "load_n": [0, 1],
+        "fixed": [0],
+        "atol": 1e-10
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "k": [[1, -1], [-1, 1]],
+        "m": [[1, 0], [0, 1]],
+        "load_n": [0, 1],
+        "fixed": [],
+        "atol": 1e-10
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

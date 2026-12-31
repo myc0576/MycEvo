@@ -1,0 +1,125 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "mechanics.force_balance",
+  "version": "1.0.0",
+  "title": "Static force balance",
+  "domain": "mechanics",
+  "problem": "Do signed axial forces sum to zero?",
+  "scope": "One axis in N. Optional BYO openPASO reports.",
+  "limitations": ["Moments and structural safety are outside this test."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "forces_n": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 1024},
+      "atol_n": {"type": "number", "minimum": 0}
+    },
+    "required": ["forces_n", "atol_n"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "residual_n": {"type": "number"}
+        },
+        "required": ["code", "residual_n"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "residual_n"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "forces_n": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 1024},
+          "atol_n": {"type": "number", "minimum": 0}
+        },
+        "required": ["forces_n", "atol_n"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {"forces_n": [80, -50, -30], "atol_n": 0.1},
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {"inputs": {"forces_n": [80, -50, -20], "atol_n": 0.1}, "expected_finding": "contradicted"}
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

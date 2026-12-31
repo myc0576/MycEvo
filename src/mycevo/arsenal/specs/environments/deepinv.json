@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "deepinv",
+  "profile": "byo",
+  "engine": "DeepInverse",
+  "probe_kind": "distribution",
+  "target": "deepinv",
+  "version_spec": "",
+  "capabilities": [
+    "inverse-imaging"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

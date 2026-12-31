@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mycevo.dev/schemas/arsenal-receipt.v1.schema.json",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "arsenal.receipt.v1"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$(?![\\s\\S])"
+    },
+    "tool_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$(?![\\s\\S])"
+    },
+    "tool_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$(?![\\s\\S])"
+    },
+    "claim_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "execution": {
+      "enum": [
+        "blocked",
+        "failed",
+        "failed_timeout",
+        "executed_unverified"
+      ]
+    },
+    "finding": {
+      "enum": [
+        "consistent_on_tests",
+        "contradicted",
+        "inconclusive",
+        "not_evaluated"
+      ]
+    },
+    "review": {
+      "enum": [
+        "pending_review",
+        "approved",
+        "rejected"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$(?![\\s\\S])"
+      }
+    },
+    "unknown_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^unknown:[0-9a-f]{32}@[1-9][0-9]*$(?![\\s\\S])"
+      }
+    },
+    "falsification_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$(?![\\s\\S])"
+      }
+    },
+    "provenance_ref": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$(?![\\s\\S])"
+    },
+    "next": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "inspect_evidence",
+            "verify",
+            "replay",
+            "doctor",
+            "none"
+          ]
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]*$(?![\\s\\S])"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "ref"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "run_id",
+    "tool_id",
+    "tool_version",
+    "claim_id",
+    "execution",
+    "finding",
+    "review",
+    "summary",
+    "evidence_refs",
+    "unknown_refs",
+    "falsification_refs",
+    "provenance_ref",
+    "next"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "execution": {
+        "const": "executed_unverified"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "finding": {
+        "enum": [
+          "consistent_on_tests",
+          "contradicted",
+          "inconclusive"
+        ]
+      },
+      "evidence_refs": {
+        "minItems": 1
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "finding": {
+        "const": "not_evaluated"
+      },
+      "falsification_refs": {
+        "maxItems": 0
+      }
+    }
+  }
+}

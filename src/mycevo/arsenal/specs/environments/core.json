@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "core",
+  "profile": "core",
+  "engine": "Python",
+  "probe_kind": "builtin",
+  "target": "python",
+  "version_spec": ">=3.10",
+  "capabilities": [
+    "offline-diagnostics"
+  ],
+  "limitations": [
+    "Small offline fixtures only."
+  ]
+}

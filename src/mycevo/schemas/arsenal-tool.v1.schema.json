@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mycevo.dev/schemas/arsenal-tool.v1.schema.json",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "arsenal.tool.v1"
+    },
+    "tool_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$(?![\\s\\S])"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$(?![\\s\\S])"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "problem": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "minItems": 1
+    },
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "additionalProperties": {
+          "const": false
+        }
+      },
+      "required": [
+        "type",
+        "additionalProperties"
+      ]
+    },
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "object"
+        },
+        "additionalProperties": {
+          "const": false
+        }
+      },
+      "required": [
+        "type",
+        "additionalProperties"
+      ]
+    },
+    "controls": {
+      "type": "object",
+      "properties": {
+        "positive": {
+          "type": "object",
+          "properties": {
+            "inputs": {
+              "type": "object"
+            },
+            "expected_finding": {
+              "const": "consistent_on_tests"
+            }
+          },
+          "required": [
+            "inputs",
+            "expected_finding"
+          ],
+          "additionalProperties": false
+        },
+        "negative": {
+          "type": "object",
+          "properties": {
+            "inputs": {
+              "type": "object"
+            },
+            "expected_finding": {
+              "const": "contradicted"
+            }
+          },
+          "required": [
+            "inputs",
+            "expected_finding"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "positive",
+        "negative"
+      ],
+      "additionalProperties": false
+    },
+    "environment_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$(?![\\s\\S])"
+    },
+    "side_effects": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "read_workspace",
+          "write_workspace",
+          "spawn_process",
+          "network",
+          "external_service",
+          "human_interaction"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "implementation": {
+      "enum": [
+        "builtin",
+        "bridge_plan"
+      ]
+    }
+  },
+  "required": [
+    "schema",
+    "tool_id",
+    "version",
+    "title",
+    "domain",
+    "problem",
+    "scope",
+    "limitations",
+    "input_schema",
+    "output_schema",
+    "controls",
+    "environment_id",
+    "side_effects",
+    "implementation"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "implementation": {
+        "const": "builtin"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "side_effects": {
+        "items": {
+          "enum": [
+            "read_workspace",
+            "write_workspace"
+          ]
+        },
+        "minItems": 2,
+        "maxItems": 2
+      }
+    }
+  }
+}

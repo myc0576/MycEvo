@@ -1,0 +1,209 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "energy.battery_electrothermal",
+  "version": "1.0.0",
+  "title": "Battery electrothermal audit",
+  "domain": "mechanical-cae",
+  "problem": "Do state of charge and temperature close over the actual segment durations?",
+  "scope": "Discharge positive. Piecewise constant current and cooling. Optional total heat replaces ohmic heat for BYO PyBaMM.",
+  "limitations": [
+    "Entropic and reaction heating, ageing and local temperature gradients can affect real cells."
+  ],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "capacity_ah": {"type": "number", "exclusiveMinimum": 0},
+      "current_a": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "duration_s": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "resistance_ohm": {"type": "number", "minimum": 0},
+      "heat_capacity_j_k": {"type": "number", "exclusiveMinimum": 0},
+      "cooling_w": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+      "delta_soc": {"type": "number", "minimum": -1, "maximum": 1},
+      "delta_k": {"type": "number"},
+      "atol_c": {"type": "number", "minimum": 0},
+      "atol_j": {"type": "number", "minimum": 0},
+      "total_heat_w": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+    },
+    "required": [
+      "capacity_ah",
+      "current_a",
+      "duration_s",
+      "resistance_ohm",
+      "heat_capacity_j_k",
+      "cooling_w",
+      "delta_soc",
+      "delta_k",
+      "atol_c",
+      "atol_j"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "charge_residual_c": {"type": "number"},
+          "thermal_residual_j": {"type": "number"},
+          "generated_j": {"type": "number"},
+          "removed_j": {"type": "number"},
+          "duration_s": {"type": "number"},
+          "predicted_delta_soc": {"type": "number"},
+          "predicted_delta_k": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "capacity_ah": {"type": "number", "exclusiveMinimum": 0},
+          "current_a": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "duration_s": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "resistance_ohm": {"type": "number", "minimum": 0},
+          "heat_capacity_j_k": {"type": "number", "exclusiveMinimum": 0},
+          "cooling_w": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "delta_soc": {"type": "number", "minimum": -1, "maximum": 1},
+          "delta_k": {"type": "number"},
+          "atol_c": {"type": "number", "minimum": 0},
+          "atol_j": {"type": "number", "minimum": 0},
+          "total_heat_w": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64}
+        },
+        "required": [
+          "capacity_ah",
+          "current_a",
+          "duration_s",
+          "resistance_ohm",
+          "heat_capacity_j_k",
+          "cooling_w",
+          "delta_soc",
+          "delta_k",
+          "atol_c",
+          "atol_j"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "capacity_ah": 2,
+        "current_a": [2],
+        "duration_s": [360],
+        "resistance_ohm": 0.05,
+        "heat_capacity_j_k": 100,
+        "cooling_w": [0],
+        "delta_soc": -0.1,
+        "delta_k": 0.72,
+        "atol_c": 1e-08,
+        "atol_j": 1e-08
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "capacity_ah": 2,
+        "current_a": [2],
+        "duration_s": [360],
+        "resistance_ohm": 0.05,
+        "heat_capacity_j_k": 100,
+        "cooling_w": [0],
+        "delta_soc": 0.1,
+        "delta_k": 0.72,
+        "atol_c": 1e-08,
+        "atol_j": 1e-08
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

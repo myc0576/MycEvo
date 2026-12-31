@@ -1,0 +1,194 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "fluids.grid_convergence",
+  "version": "1.0.0",
+  "title": "Three-grid convergence and GCI",
+  "domain": "fluids",
+  "problem": "Is equal-ratio refinement monotone with positive observed order?",
+  "scope": "Fine to coarse. Optional volumetric face fluxes for Courant numbers and signed inlet mass flows from BYO OpenFOAM or openPASO.",
+  "limitations": [
+    "Near-zero reference values and iterative error can invalidate GCI. No universal Courant limit."
+  ],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "r": {"type": "number", "exclusiveMinimum": 1},
+      "f": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+      "mass": {
+        "type": "object",
+        "properties": {
+          "inward_kg_s": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+          "source_kg_s": {"type": "number"},
+          "storage_kg_s": {"type": "number"},
+          "atol_kg_s": {"type": "number", "minimum": 0}
+        },
+        "required": ["inward_kg_s", "source_kg_s", "storage_kg_s", "atol_kg_s"],
+        "additionalProperties": false
+      },
+      "courant": {
+        "type": "object",
+        "properties": {
+          "dt_s": {"type": "number", "exclusiveMinimum": 0},
+          "volumes_m3": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "fluxes_m3_s": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+            "minItems": 1,
+            "maxItems": 64
+          }
+        },
+        "required": ["dt_s", "volumes_m3", "fluxes_m3_s"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["r", "f"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "p": {"type": "number"},
+          "extrapolated": {"type": "number"},
+          "gci": {"type": "number"},
+          "gci_percent": {"type": "number"},
+          "asymptotic_ratio": {"type": "number"},
+          "mass_residual_kg_s": {"type": "number"},
+          "max_courant": {"type": "number"},
+          "cell": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "r": {"type": "number", "exclusiveMinimum": 1},
+          "f": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+          "mass": {
+            "type": "object",
+            "properties": {
+              "inward_kg_s": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+              "source_kg_s": {"type": "number"},
+              "storage_kg_s": {"type": "number"},
+              "atol_kg_s": {"type": "number", "minimum": 0}
+            },
+            "required": ["inward_kg_s", "source_kg_s", "storage_kg_s", "atol_kg_s"],
+            "additionalProperties": false
+          },
+          "courant": {
+            "type": "object",
+            "properties": {
+              "dt_s": {"type": "number", "exclusiveMinimum": 0},
+              "volumes_m3": {
+                "type": "array",
+                "items": {"type": "number", "exclusiveMinimum": 0},
+                "minItems": 1,
+                "maxItems": 64
+              },
+              "fluxes_m3_s": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "number"}, "minItems": 1, "maxItems": 64},
+                "minItems": 1,
+                "maxItems": 64
+              }
+            },
+            "required": ["dt_s", "volumes_m3", "fluxes_m3_s"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["r", "f"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {"inputs": {"r": 2, "f": [101, 104, 116]}, "expected_finding": "consistent_on_tests"},
+    "negative": {"inputs": {"r": 2, "f": [101, 104, 100]}, "expected_finding": "contradicted"}
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

@@ -1,0 +1,235 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "combustion.ignition_check",
+  "version": "1.0.0",
+  "title": "Ignition delay check",
+  "domain": "combustion",
+  "problem": "Is the maximum heating rate isolated and interior?",
+  "scope": "Interval midpoint in ms under matched constraints. Optional half-step and alternative mechanism curves from BYO Cantera.",
+  "limitations": ["Multiple peaks, censored peaks and unresolved step drift prevent unique ranking."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "time_ms": {
+        "type": "array",
+        "items": {"type": "number", "minimum": 0},
+        "minItems": 3,
+        "maxItems": 1024
+      },
+      "temperature_k": {
+        "type": "array",
+        "items": {"type": "number", "exclusiveMinimum": 0},
+        "minItems": 3,
+        "maxItems": 1024
+      },
+      "constraint": {"enum": ["pressure", "volume"]},
+      "half_step": {
+        "type": "object",
+        "properties": {
+          "time_ms": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "temperature_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "constraint": {"enum": ["pressure", "volume"]}
+        },
+        "required": ["time_ms", "temperature_k", "constraint"],
+        "additionalProperties": false
+      },
+      "alternate": {
+        "type": "object",
+        "properties": {
+          "time_ms": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "temperature_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "constraint": {"enum": ["pressure", "volume"]}
+        },
+        "required": ["time_ms", "temperature_k", "constraint"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["time_ms", "temperature_k", "constraint"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "delay_ms": {"type": "number"},
+          "peak_interval": {"type": "number"},
+          "rate_k_ms": {"type": "number"},
+          "drift_ms": {"type": "number"},
+          "mechanism_gap_ms": {"type": "number"}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "time_ms": {
+            "type": "array",
+            "items": {"type": "number", "minimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "temperature_k": {
+            "type": "array",
+            "items": {"type": "number", "exclusiveMinimum": 0},
+            "minItems": 3,
+            "maxItems": 1024
+          },
+          "constraint": {"enum": ["pressure", "volume"]},
+          "half_step": {
+            "type": "object",
+            "properties": {
+              "time_ms": {
+                "type": "array",
+                "items": {"type": "number", "minimum": 0},
+                "minItems": 3,
+                "maxItems": 1024
+              },
+              "temperature_k": {
+                "type": "array",
+                "items": {"type": "number", "exclusiveMinimum": 0},
+                "minItems": 3,
+                "maxItems": 1024
+              },
+              "constraint": {"enum": ["pressure", "volume"]}
+            },
+            "required": ["time_ms", "temperature_k", "constraint"],
+            "additionalProperties": false
+          },
+          "alternate": {
+            "type": "object",
+            "properties": {
+              "time_ms": {
+                "type": "array",
+                "items": {"type": "number", "minimum": 0},
+                "minItems": 3,
+                "maxItems": 1024
+              },
+              "temperature_k": {
+                "type": "array",
+                "items": {"type": "number", "exclusiveMinimum": 0},
+                "minItems": 3,
+                "maxItems": 1024
+              },
+              "constraint": {"enum": ["pressure", "volume"]}
+            },
+            "required": ["time_ms", "temperature_k", "constraint"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["time_ms", "temperature_k", "constraint"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {"time_ms": [0, 1, 2, 3], "temperature_k": [300, 301, 311, 312], "constraint": "pressure"},
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {"time_ms": [0, 1, 2], "temperature_k": [300, 301, 311], "constraint": "pressure"},
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "pylops",
+  "profile": "byo",
+  "engine": "PyLops",
+  "probe_kind": "distribution",
+  "target": "pylops",
+  "version_spec": "",
+  "capabilities": [
+    "linear-operators"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

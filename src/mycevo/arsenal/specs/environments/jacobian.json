@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "jacobian",
+  "profile": "byo",
+  "engine": "Jacobian",
+  "probe_kind": "external_profile",
+  "target": "jacobian",
+  "version_spec": "",
+  "capabilities": [
+    "math-catalog"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

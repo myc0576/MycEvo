@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "openpiv",
+  "profile": "byo",
+  "engine": "OpenPIV",
+  "probe_kind": "distribution",
+  "target": "openpiv",
+  "version_spec": "",
+  "capabilities": [
+    "velocity-fields"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

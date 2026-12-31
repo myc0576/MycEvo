@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "tooluniverse",
+  "profile": "byo",
+  "engine": "ToolUniverse",
+  "probe_kind": "external_profile",
+  "target": "tooluniverse",
+  "version_spec": "",
+  "capabilities": [
+    "tool-discovery"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}

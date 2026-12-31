@@ -1,0 +1,197 @@
+{
+  "schema": "arsenal.tool.v1",
+  "tool_id": "mechanics.cad_mesh_quality",
+  "version": "1.0.0",
+  "title": "Oriented tetrahedral mesh",
+  "domain": "mechanical-cae",
+  "problem": "Are all linear tetrahedra positively oriented with the specified volume?",
+  "scope": "Zero-based connectivity and a single length unit. Optional BYO CadQuery, FreeCAD or Gmsh.",
+  "limitations": ["Linear determinants cannot rule out higher-order inversion or contact problems."],
+  "input_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "points": {
+        "type": "array",
+        "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+        "minItems": 4,
+        "maxItems": 64
+      },
+      "cells": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "items": {"type": "integer", "minimum": 0, "maximum": 63},
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "minItems": 1,
+        "maxItems": 64
+      },
+      "length_unit": {"enum": ["m", "mm", "cm"]},
+      "volume_check": {
+        "type": "object",
+        "properties": {
+          "expected_m3": {"type": "number", "exclusiveMinimum": 0},
+          "atol_m3": {"type": "number", "minimum": 0}
+        },
+        "required": ["expected_m3", "atol_m3"],
+        "additionalProperties": false
+      }
+    },
+    "required": ["points", "cells", "length_unit"],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+      "summary": {"type": "string", "minLength": 1, "pattern": "\\S"},
+      "metrics": {
+        "type": "object",
+        "properties": {
+          "code": {"type": "string", "minLength": 1, "pattern": "\\S"},
+          "violations": {"type": "number"},
+          "det_j": {"type": "number"},
+          "volume": {"type": "number"},
+          "volume_m3": {"type": "number"},
+          "volume_error_m3": {"type": "number"},
+          "edge_ratio": {"type": ["number", "string", "null"]},
+          "worst_cell": {"type": "number"},
+          "worst_face": {"type": ["number", "string", "null"]},
+          "max_angle_deg": {"type": ["number", "string", "null"]}
+        },
+        "required": ["code", "violations"],
+        "additionalProperties": false,
+        "patternProperties": {"^(det_j|angle_deg)_[0-9]+$": {"type": "number"}}
+      },
+      "criterion": {
+        "type": "object",
+        "properties": {
+          "metric": {"const": "violations"},
+          "operator": {"enum": ["le", "ge"]},
+          "threshold": {"type": "number"},
+          "unit": {"type": "string", "minLength": 1, "pattern": "\\S"}
+        },
+        "required": ["metric", "operator", "threshold", "unit"],
+        "additionalProperties": false
+      },
+      "controls": {
+        "type": "object",
+        "properties": {
+          "positive": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "consistent_on_tests"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          },
+          "negative": {
+            "type": "object",
+            "properties": {
+              "expected_finding": {"const": "contradicted"},
+              "observed_finding": {"enum": ["consistent_on_tests", "contradicted", "inconclusive"]},
+              "metric_value": {"type": "number"}
+            },
+            "required": ["expected_finding", "observed_finding", "metric_value"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["positive", "negative"],
+        "additionalProperties": false
+      },
+      "witness": {
+        "anyOf": [
+          {"type": "null"},
+          {
+            "type": "object",
+            "properties": {"inputs": {"$ref": "#/$defs/input"}, "metric_value": {"type": "number"}},
+            "required": ["inputs", "metric_value"],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "unknowns": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "scope": {"type": "string", "minLength": 1, "pattern": "\\S"},
+            "closure_criterion": {"type": "string", "minLength": 1, "pattern": "\\S"}
+          },
+          "required": ["question", "scope", "closure_criterion"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": ["finding", "summary", "metrics", "criterion", "controls", "witness", "unknowns"],
+    "additionalProperties": false,
+    "$defs": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+            "minItems": 4,
+            "maxItems": 64
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {"type": "integer", "minimum": 0, "maximum": 63},
+              "minItems": 4,
+              "maxItems": 4,
+              "uniqueItems": true
+            },
+            "minItems": 1,
+            "maxItems": 64
+          },
+          "length_unit": {"enum": ["m", "mm", "cm"]},
+          "volume_check": {
+            "type": "object",
+            "properties": {
+              "expected_m3": {"type": "number", "exclusiveMinimum": 0},
+              "atol_m3": {"type": "number", "minimum": 0}
+            },
+            "required": ["expected_m3", "atol_m3"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["points", "cells", "length_unit"],
+        "additionalProperties": false
+      }
+    },
+    "if": {"properties": {"finding": {"const": "contradicted"}}},
+    "then": {"properties": {"witness": {"type": "object"}}},
+    "else": {"properties": {"witness": {"type": "null"}}}
+  },
+  "controls": {
+    "positive": {
+      "inputs": {
+        "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        "cells": [[0, 1, 2, 3]],
+        "length_unit": "m"
+      },
+      "expected_finding": "consistent_on_tests"
+    },
+    "negative": {
+      "inputs": {
+        "points": [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        "cells": [[0, 2, 1, 3]],
+        "length_unit": "m"
+      },
+      "expected_finding": "contradicted"
+    }
+  },
+  "environment_id": "core",
+  "side_effects": ["read_workspace", "write_workspace"],
+  "implementation": "builtin"
+}

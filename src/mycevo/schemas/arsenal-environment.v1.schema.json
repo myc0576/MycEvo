@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mycevo.dev/schemas/arsenal-environment.v1.schema.json",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "arsenal.environment.v1"
+    },
+    "environment_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$(?![\\s\\S])"
+    },
+    "profile": {
+      "enum": [
+        "core",
+        "byo"
+      ]
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "probe_kind": {
+      "enum": [
+        "builtin",
+        "distribution",
+        "executable",
+        "external_profile"
+      ]
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$(?![\\s\\S])"
+    },
+    "version_spec": {
+      "type": "string"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "environment_id",
+    "profile",
+    "engine",
+    "probe_kind",
+    "target",
+    "version_spec",
+    "capabilities",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "profile": {
+        "const": "core"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "probe_kind": {
+        "const": "builtin"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "probe_kind": {
+        "enum": [
+          "distribution",
+          "executable",
+          "external_profile"
+        ]
+      }
+    }
+  }
+}

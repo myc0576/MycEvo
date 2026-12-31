@@ -1,0 +1,15 @@
+{
+  "schema": "arsenal.environment.v1",
+  "environment_id": "mitsuba",
+  "profile": "byo",
+  "engine": "Mitsuba",
+  "probe_kind": "distribution",
+  "target": "mitsuba",
+  "version_spec": "",
+  "capabilities": [
+    "forward-rendering"
+  ],
+  "limitations": [
+    "Discovery only. Execution, data licenses and solver accuracy are unverified."
+  ]
+}
